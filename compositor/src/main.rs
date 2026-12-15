@@ -1,6 +1,7 @@
 #![allow(irrefutable_let_patterns)]
 
 mod handlers;
+mod control;
 
 mod grabs;
 mod input;
@@ -18,6 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let display: Display<Smallvil> = Display::new()?;
 
     let mut state = Smallvil::new(&mut event_loop, display);
+    let control_socket = crate::control::init(&mut event_loop)?;
+    eprintln!("NuWM control API: {}", control_socket.display());
 
     // Open a Wayland/X11 window for our nested compositor
     crate::winit::init_winit(&mut event_loop, &mut state)?;
