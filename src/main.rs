@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use wgpu::util::DeviceExt;
 use winit::{
     dpi::PhysicalSize,
@@ -87,21 +87,51 @@ impl<'a> State<'a> {
         let (x2, y2) = ((x+w) / sx * 2.0 - 1.0, 1.0 - (y+h) / sy * 2.0);
         out.extend_from_slice(&[Vertex{position:[x1,y1],color},Vertex{position:[x2,y1],color},Vertex{position:[x2,y2],color},Vertex{position:[x1,y1],color},Vertex{position:[x2,y2],color},Vertex{position:[x1,y2],color}]);
     }
+    fn glyph(c: char) -> [&'static str; 5] {
+        match c.to_ascii_uppercase() {
+            'A'=>["01110","10001","11111","10001","10001"], 'B'=>["11110","10001","11110","10001","11110"],
+            'C'=>["01111","10000","10000","10000","01111"], 'D'=>["11110","10001","10001","10001","11110"],
+            'E'=>["11111","10000","11110","10000","11111"], 'F'=>["11111","10000","11110","10000","10000"],
+            'G'=>["01111","10000","10111","10001","01111"], 'H'=>["10001","10001","11111","10001","10001"],
+            'I'=>["11111","00100","00100","00100","11111"], 'L'=>["10000","10000","10000","10000","11111"],
+            'M'=>["10001","11011","10101","10001","10001"], 'N'=>["10001","11001","10101","10011","10001"],
+            'O'=>["01110","10001","10001","10001","01110"], 'P'=>["11110","10001","11110","10000","10000"],
+            'R'=>["11110","10001","11110","10100","10010"], 'S'=>["01111","10000","01110","00001","11110"],
+            'T'=>["11111","00100","00100","00100","00100"], 'U'=>["10001","10001","10001","10001","01110"],
+            'V'=>["10001","10001","10001","01010","00100"], 'W'=>["10001","10001","10101","11011","10001"],
+            'Y'=>["10001","01010","00100","00100","00100"],
+            '0'=>["01110","10011","10101","11001","01110"], '1'=>["00100","01100","00100","00100","01110"],
+            '2'=>["01110","10001","00010","00100","11111"], '3'=>["11110","00001","00110","00001","11110"],
+            '4'=>["10010","10010","11111","00010","00010"], '5'=>["11111","10000","11110","00001","11110"],
+            '6'=>["01110","10000","11110","10001","01110"], '7'=>["11111","00001","00010","00100","00100"],
+            '8'=>["01110","10001","01110","10001","01110"], '9'=>["01110","10001","01111","00001","01110"],
+            ':'=>["00000","00100","00000","00100","00000"], '-'=>["00000","00000","11111","00000","00000"],
+            _=>["00000","00000","00000","00000","00000"],
+        }
+    }
+    fn text(&self, out: &mut Vec<Vertex>, x: f32, y: f32, value: &str, scale: f32, color: [f32;4]) {
+        for (ci, ch) in value.chars().enumerate() { for (row, pattern) in Self::glyph(ch).iter().enumerate() { for (col, bit) in pattern.chars().enumerate() { if bit == '1' { self.rect(out, x + ci as f32 * scale * 6.0 + col as f32 * scale, y + row as f32 * scale, scale, scale, color); } } } }
+    }
     fn draw(&self) -> Vec<Vertex> {
         let mut v = Vec::new(); let width = self.size.width as f32; let height = self.size.height as f32;
         for i in 0..150 { let x = ((i * 97) % self.size.width.max(1) as usize) as f32; let y = ((i * 53 + 19) % self.size.height.max(1) as usize) as f32; let b = if i%7==0 { PALE } else { [0.35,0.65,0.75,0.8] }; self.rect(&mut v,x,y,if i%7==0 {2.0}else{1.0},if i%7==0 {2.0}else{1.0},b); }
         self.rect(&mut v, 0.0, height-74.0, width, 74.0, [0.03,0.12,0.17,0.94]);
-        for i in 0..5 { let x=22.0+i as f32*66.0; self.rect(&mut v,x,height-62.0,48.0,48.0, if i==0 {PALE} else {THISTLE}); self.rect(&mut v,x+9.0,height-53.0,30.0,30.0, if i==0 {BG} else {INK}); }
+        for i in 0..5 { let x=22.0+i as f32*66.0; self.rect(&mut v,x,height-62.0,48.0,48.0, if i==0 {PALE} else {THISTLE}); self.rect(&mut v,x+9.0,height-53.0,30.0,30.0, if i==0 {BG} else {INK}); self.rect(&mut v,x+15.0,height-47.0,18.0,18.0,if i==0 {PALE} else {[0.20,0.45,0.55,1.0]}); }
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() % 86_400;
+        let clock = format!("{:02}:{:02}", now / 3_600, (now / 60) % 60);
+        self.text(&mut v, width-78.0, height-49.0, &clock, 3.0, PALE);
         for (i,w) in self.windows.iter().enumerate() {
             self.rect(&mut v,w.x-3.0,w.y-3.0,w.w+6.0,w.h+6.0,if i==self.focused {PALE} else {THISTLE});
             self.rect(&mut v,w.x,w.y,w.w,w.h,w.color); self.rect(&mut v,w.x,w.y,w.w,28.0,if i==self.focused {PALE} else {BG});
-            let title_width = 18.0 + w.title.len() as f32 * 5.0;
-            self.rect(&mut v,w.x+10.0,w.y+8.0,title_width,11.0,if i==self.focused {BG} else {WHITE});
+            self.text(&mut v,w.x+10.0,w.y+7.0,w.title,2.0,if i==self.focused {BG} else {WHITE});
             self.rect(&mut v,w.x+w.w-23.0,w.y+7.0,12.0,12.0,if i==self.focused {BG} else {PALE});
-            self.rect(&mut v,w.x+16.0,w.y+55.0,w.w-32.0,2.0,[0.65,0.88,0.82,0.5]);
-            self.rect(&mut v,w.x+16.0,w.y+75.0,w.w*0.58,2.0,[0.65,0.88,0.82,0.35]);
+            if i==self.focused && self.show_menu { self.rect(&mut v,w.x,w.y+28.0,w.w,24.0,BG); self.text(&mut v,w.x+12.0,w.y+34.0,"FILE",2.0,WHITE); self.text(&mut v,w.x+72.0,w.y+34.0,"EDIT",2.0,WHITE); self.text(&mut v,w.x+132.0,w.y+34.0,"VIEW",2.0,WHITE); }
+            let content_y = if i==self.focused && self.show_menu { 76.0 } else { 55.0 };
+            self.rect(&mut v,w.x+16.0,w.y+content_y,w.w-32.0,2.0,[0.65,0.88,0.82,0.5]);
+            self.rect(&mut v,w.x+16.0,w.y+content_y+20.0,w.w*0.58,2.0,[0.65,0.88,0.82,0.35]);
+            self.text(&mut v,w.x+16.0,w.y+content_y+34.0,if i==0 {"READY"} else {"NOTES"},2.0,[0.75,0.92,0.86,0.8]);
         }
-        if self.show_menu { self.rect(&mut v,14.0,14.0,310.0,38.0,BG); self.rect(&mut v,24.0,25.0,70.0,14.0,WHITE); self.rect(&mut v,108.0,25.0,64.0,14.0,PALE); self.rect(&mut v,186.0,25.0,54.0,14.0,WHITE); }
+        self.text(&mut v,18.0,18.0,"WORKSPACE",2.0,PALE);
         v
     }
     fn render(&mut self) -> Result<(), wgpu::SurfaceError> {
