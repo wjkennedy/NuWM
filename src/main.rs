@@ -1,4 +1,5 @@
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::process::Command;
 use glyphon::{Attrs, Buffer, Cache as GlyphCache, Color as GlyphColor, Family, FontSystem, Metrics, Resolution, Shaping, SwashCache, TextArea, TextAtlas, TextBounds, TextRenderer, Viewport};
 use wgpu::util::DeviceExt;
 use winit::{
@@ -32,13 +33,13 @@ impl Vertex {
 }
 
 #[derive(Clone)]
-struct AppWindow { x: f32, y: f32, w: f32, h: f32, title: &'static str, color: [f32; 4] }
+struct AppWindow { x: f32, y: f32, w: f32, h: f32, title: &'static str, color: [f32; 4], minimized: bool }
 
 struct State<'a> {
     surface: wgpu::Surface<'a>, device: wgpu::Device, queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration, pipeline: wgpu::RenderPipeline,
     size: PhysicalSize<u32>, windows: Vec<AppWindow>, focused: usize,
-    cursor: (f32, f32), dragging: Option<(usize, f32, f32)>, show_menu: bool,
+    cursor: (f32, f32), dragging: Option<(usize, f32, f32)>, show_menu: bool, show_app_menu: bool,
     font_system: FontSystem, swash_cache: SwashCache, viewport: Viewport,
     text_atlas: TextAtlas, text_renderer: TextRenderer, text_buffers: Vec<Buffer>,
     text_scale: f32,
@@ -82,17 +83,18 @@ impl<'a> State<'a> {
         let viewport = Viewport::new(&device, &glyph_cache);
         let mut text_atlas = TextAtlas::new(&device, &queue, &glyph_cache, format);
         let text_renderer = TextRenderer::new(&mut text_atlas, &device, wgpu::MultisampleState::default(), None);
-        let text_buffers = (0..8).map(|_| Buffer::new(&mut font_system, Metrics::new(16.0, 20.0))).collect();
+        let text_buffers = (0..16).map(|_| Buffer::new(&mut font_system, Metrics::new(16.0, 20.0))).collect();
         let windows = vec![
-            AppWindow { x: 70.0, y: 100.0, w: 440.0, h: 300.0, title: "Terminal", color: [0.12, 0.32, 0.45, 1.0] },
-            AppWindow { x: 550.0, y: 170.0, w: 390.0, h: 260.0, title: "Workspace Notes", color: [0.22, 0.38, 0.32, 1.0] },
+            AppWindow { x: 70.0, y: 100.0, w: 440.0, h: 300.0, title: "Terminal", color: [0.12, 0.32, 0.45, 1.0], minimized: false },
+            AppWindow { x: 550.0, y: 170.0, w: 390.0, h: 260.0, title: "Workspace Notes", color: [0.22, 0.38, 0.32, 1.0], minimized: false },
         ];
-        Self { surface, device, queue, config, pipeline, size, windows, focused: 0, cursor: (0.0, 0.0), dragging: None, show_menu: true, font_system, swash_cache, viewport, text_atlas, text_renderer, text_buffers, text_scale: 1.0, started: Instant::now() }
+        Self { surface, device, queue, config, pipeline, size, windows, focused: 0, cursor: (0.0, 0.0), dragging: None, show_menu: true, show_app_menu: false, font_system, swash_cache, viewport, text_atlas, text_renderer, text_buffers, text_scale: 1.0, started: Instant::now() }
     }
 
     fn configure_framebuffer(&mut self) { self.surface.configure(&self.device, &self.config); }
     fn resize(&mut self, size: PhysicalSize<u32>) { if size.width > 0 && size.height > 0 { self.size = size; self.config.width = size.width; self.config.height = size.height; self.configure_framebuffer(); } }
-    fn hit(&self, x: f32, y: f32) -> Option<usize> { self.windows.iter().enumerate().rev().find(|(_, w)| x >= w.x && x <= w.x+w.w && y >= w.y && y <= w.y+w.h).map(|(i, _)| i) }
+    fn hit(&self, x: f32, y: f32) -> Option<usize> { self.windows.iter().enumerate().rev().find(|(_, w)| !w.minimized && x >= w.x && x <= w.x+w.w && y >= w.y && y <= w.y+w.h).map(|(i, _)| i) }
+    fn launch_app(&mut self, row: usize) { let command = match row { 0 => "x-terminal-emulator", 1 => "xterm", 2 => "xmessage", _ => return }; let _ = Command::new(command).spawn(); self.show_app_menu = false; }
     fn rect(&self, out: &mut Vec<Vertex>, x: f32, y: f32, w: f32, h: f32, color: [f32;4]) {
         let sx = self.size.width.max(1) as f32; let sy = self.size.height.max(1) as f32;
         let (x1, y1) = (x / sx * 2.0 - 1.0, 1.0 - y / sy * 2.0);
@@ -105,10 +107,14 @@ impl<'a> State<'a> {
         for i in 0..180 { let depth = 0.25 + ((i * 37 % 100) as f32 / 100.0) * 0.75; let speed = 5.0 + depth * 24.0; let base_x = (i * 97 % self.size.width.max(1) as usize) as f32; let base_y = (i * 53 + 19) % self.size.height.max(1) as usize; let x = (base_x + t * speed) % width; let y = (base_y as f32 + (t * (1.0 + depth) + i as f32).sin() * 5.0) % (height - 74.0).max(1.0); let size = 0.8 + depth * 2.0; let brightness = 0.25 + depth * 0.55; self.rect(&mut v,x,y,size,size,[brightness * 0.72,brightness,brightness,0.5 + depth * 0.5]); }
         self.rect(&mut v, 0.0, height-74.0, width, 74.0, [0.03,0.12,0.17,0.94]);
         for i in 0..5 { let x=22.0+i as f32*66.0; self.rect(&mut v,x,height-62.0,48.0,48.0, if i==0 {PALE} else {THISTLE}); self.rect(&mut v,x+9.0,height-53.0,30.0,30.0, if i==0 {BG} else {INK}); self.rect(&mut v,x+15.0,height-47.0,18.0,18.0,if i==0 {PALE} else {[0.20,0.45,0.55,1.0]}); }
+        self.rect(&mut v, 14.0, 10.0, 190.0, 32.0, [0.03,0.12,0.17,0.94]);
+        if self.show_app_menu { self.rect(&mut v, 14.0, 46.0, 250.0, 142.0, [0.03,0.12,0.17,0.98]); for row in 0..4 { self.rect(&mut v, 24.0, 54.0 + row as f32 * 32.0, 230.0, 28.0, if row == 0 { PALE } else { [0.05,0.20,0.28,1.0] }); } }
         for (i,w) in self.windows.iter().enumerate() {
+            if w.minimized { continue; }
             self.rect(&mut v,w.x-3.0,w.y-3.0,w.w+6.0,w.h+6.0,if i==self.focused {PALE} else {THISTLE});
             self.rect(&mut v,w.x,w.y,w.w,w.h,w.color); self.rect(&mut v,w.x,w.y,w.w,28.0,if i==self.focused {PALE} else {BG});
             self.rect(&mut v,w.x+w.w-23.0,w.y+7.0,12.0,12.0,if i==self.focused {BG} else {PALE});
+            self.rect(&mut v,w.x+w.w-43.0,w.y+7.0,12.0,12.0,if i==self.focused {BG} else {PALE});
             if i==self.focused && self.show_menu { self.rect(&mut v,w.x,w.y+28.0,w.w,24.0,BG); }
             let content_y = if i==self.focused && self.show_menu { 76.0 } else { 55.0 };
             self.rect(&mut v,w.x+16.0,w.y+content_y,w.w-32.0,2.0,[0.65,0.88,0.82,0.5]);
@@ -119,10 +125,12 @@ impl<'a> State<'a> {
     fn prepare_text(&mut self) {
         let width = self.size.width as f32;
         let height = self.size.height as f32;
-        let mut items: Vec<(String, f32, f32, GlyphColor)> = vec![("Workspace".into(), 18.0, 14.0, GlyphColor::rgb(204, 250, 233))];
+        let mut items: Vec<(String, f32, f32, GlyphColor)> = vec![("Workspace".into(), 26.0, 16.0, GlyphColor::rgb(204, 250, 233))];
+        if self.show_app_menu { for (row, label) in ["Terminal", "XTerm test", "Message", "Quit"].iter().enumerate() { items.push(((*label).into(), 34.0, 58.0 + row as f32 * 32.0, GlyphColor::rgb(255, 255, 255))); } }
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() % 86_400;
         items.push((format!("{:02}:{:02}", now / 3_600, (now / 60) % 60), width - 82.0, height - 53.0, GlyphColor::rgb(204, 250, 233)));
         for (i, w) in self.windows.iter().enumerate() {
+            if w.minimized { continue; }
             let active = i == self.focused;
             let title_color = if active { GlyphColor::rgb(16, 67, 105) } else { GlyphColor::rgb(240, 248, 245) };
             items.push((w.title.to_string(), w.x + 10.0, w.y + 4.0, title_color));
@@ -164,9 +172,20 @@ fn main() {
         Event::WindowEvent { event, .. } => match event {
             WindowEvent::CloseRequested => elwt.exit(), WindowEvent::Resized(s)=>state.resize(s),
             WindowEvent::CursorMoved { position, .. } => { state.cursor=(position.x as f32,position.y as f32); if let Some((i,dx,dy))=state.dragging { state.windows[i].x=state.cursor.0-dx; state.windows[i].y=state.cursor.1-dy; window.set_cursor_icon(CursorIcon::Grabbing); } else if state.hit(state.cursor.0,state.cursor.1).is_some() { window.set_cursor_icon(CursorIcon::Grab); } else { window.set_cursor_icon(CursorIcon::Default); } },
-            WindowEvent::MouseInput { state:ElementState::Pressed, button:MouseButton::Left, .. } => { if let Some(i)=state.hit(state.cursor.0,state.cursor.1) { state.focused=i; let w=&state.windows[i]; state.dragging=Some((i,state.cursor.0-w.x,state.cursor.1-w.y)); } },
+            WindowEvent::MouseInput { state:ElementState::Pressed, button:MouseButton::Left, .. } => {
+                let (x, y) = state.cursor;
+                if x >= 14.0 && x <= 204.0 && y >= 10.0 && y <= 42.0 { state.show_app_menu = !state.show_app_menu; state.dragging = None; }
+                else if state.show_app_menu && x >= 14.0 && x <= 264.0 && y >= 46.0 && y < 188.0 { let row = ((y - 54.0) / 32.0) as usize; if row < 3 { state.launch_app(row); } else { elwt.exit(); } }
+                else if y >= state.size.height as f32 - 74.0 && x >= 88.0 { let slot = ((x - 88.0) / 66.0) as usize; if slot < state.windows.len() { state.windows[slot].minimized = false; state.focused = slot; } }
+                else if let Some(i) = state.hit(x, y) {
+                    let (close, minimize) = { let w = &state.windows[i]; (x >= w.x + w.w - 26.0, x >= w.x + w.w - 46.0 && x < w.x + w.w - 26.0 && y < w.y + 28.0) };
+                    if close { if state.windows.len() > 1 { state.windows.remove(i); state.focused = state.focused.min(state.windows.len() - 1); } else { state.windows[i].minimized = true; } }
+                    else if minimize { state.windows[i].minimized = true; }
+                    else { state.focused=i; let w=&state.windows[i]; state.dragging=Some((i,x-w.x,y-w.y)); }
+                }
+            },
             WindowEvent::MouseInput { state:ElementState::Released, button:MouseButton::Left, .. } => state.dragging=None,
-            WindowEvent::KeyboardInput { event:KeyEvent { physical_key:PhysicalKey::Code(code), state:ElementState::Pressed, repeat:false, .. }, .. } => match code { KeyCode::Tab=>state.focused=(state.focused+1)%state.windows.len(), KeyCode::KeyM=>state.show_menu=!state.show_menu, KeyCode::Equal|KeyCode::NumpadAdd=>state.text_scale=(state.text_scale+0.1).min(2.0), KeyCode::Minus|KeyCode::NumpadSubtract=>state.text_scale=(state.text_scale-0.1).max(0.8), KeyCode::F11=>{ fullscreen=!fullscreen; window.set_fullscreen(if fullscreen { Some(Fullscreen::Borderless(None)) } else { None }); }, KeyCode::Escape=>state.dragging=None, _=>{} },
+            WindowEvent::KeyboardInput { event:KeyEvent { physical_key:PhysicalKey::Code(code), state:ElementState::Pressed, repeat:false, .. }, .. } => match code { KeyCode::Tab=>{ if !state.windows.is_empty() { state.focused=(state.focused+1)%state.windows.len(); } }, KeyCode::KeyM=>state.show_menu=!state.show_menu, KeyCode::F1=>state.show_app_menu=!state.show_app_menu, KeyCode::Equal|KeyCode::NumpadAdd=>state.text_scale=(state.text_scale+0.1).min(2.0), KeyCode::Minus|KeyCode::NumpadSubtract=>state.text_scale=(state.text_scale-0.1).max(0.8), KeyCode::F11=>{ fullscreen=!fullscreen; window.set_fullscreen(if fullscreen { Some(Fullscreen::Borderless(None)) } else { None }); }, KeyCode::Escape=>{ state.dragging=None; state.show_app_menu=false; }, _=>{} },
             WindowEvent::RedrawRequested => { match state.render() { Ok(()) => {}, Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => state.resize(state.size), Err(wgpu::SurfaceError::OutOfMemory) => elwt.exit(), Err(wgpu::SurfaceError::Timeout) => {} } }, _=>{}
         }, Event::AboutToWait => { if last.elapsed()>Duration::from_millis(15) { window.request_redraw(); last=Instant::now(); } }, _=>{}
     }}).unwrap();
