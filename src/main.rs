@@ -6,7 +6,7 @@ use winit::{
     event::{ElementState, Event, KeyEvent, MouseButton, WindowEvent},
     event_loop::{ControlFlow, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
-    window::WindowBuilder,
+    window::{CursorIcon, Fullscreen, WindowBuilder},
 };
 
 const BG: [f32; 4] = [0.063, 0.263, 0.412, 1.0];
@@ -42,6 +42,7 @@ struct State<'a> {
     font_system: FontSystem, swash_cache: SwashCache, viewport: Viewport,
     text_atlas: TextAtlas, text_renderer: TextRenderer, text_buffers: Vec<Buffer>,
     text_scale: f32,
+    started: Instant,
 }
 
 impl<'a> State<'a> {
@@ -86,10 +87,11 @@ impl<'a> State<'a> {
             AppWindow { x: 70.0, y: 100.0, w: 440.0, h: 300.0, title: "Terminal", color: [0.12, 0.32, 0.45, 1.0] },
             AppWindow { x: 550.0, y: 170.0, w: 390.0, h: 260.0, title: "Workspace Notes", color: [0.22, 0.38, 0.32, 1.0] },
         ];
-        Self { surface, device, queue, config, pipeline, size, windows, focused: 0, cursor: (0.0, 0.0), dragging: None, show_menu: true, font_system, swash_cache, viewport, text_atlas, text_renderer, text_buffers, text_scale: 1.0 }
+        Self { surface, device, queue, config, pipeline, size, windows, focused: 0, cursor: (0.0, 0.0), dragging: None, show_menu: true, font_system, swash_cache, viewport, text_atlas, text_renderer, text_buffers, text_scale: 1.0, started: Instant::now() }
     }
 
-    fn resize(&mut self, size: PhysicalSize<u32>) { if size.width > 0 && size.height > 0 { self.size = size; self.config.width = size.width; self.config.height = size.height; self.surface.configure(&self.device, &self.config); } }
+    fn configure_framebuffer(&mut self) { self.surface.configure(&self.device, &self.config); }
+    fn resize(&mut self, size: PhysicalSize<u32>) { if size.width > 0 && size.height > 0 { self.size = size; self.config.width = size.width; self.config.height = size.height; self.configure_framebuffer(); } }
     fn hit(&self, x: f32, y: f32) -> Option<usize> { self.windows.iter().enumerate().rev().find(|(_, w)| x >= w.x && x <= w.x+w.w && y >= w.y && y <= w.y+w.h).map(|(i, _)| i) }
     fn rect(&self, out: &mut Vec<Vertex>, x: f32, y: f32, w: f32, h: f32, color: [f32;4]) {
         let sx = self.size.width.max(1) as f32; let sy = self.size.height.max(1) as f32;
@@ -99,7 +101,8 @@ impl<'a> State<'a> {
     }
     fn draw(&self) -> Vec<Vertex> {
         let mut v = Vec::new(); let width = self.size.width as f32; let height = self.size.height as f32;
-        for i in 0..150 { let x = ((i * 97) % self.size.width.max(1) as usize) as f32; let y = ((i * 53 + 19) % self.size.height.max(1) as usize) as f32; let b = if i%7==0 { PALE } else { [0.35,0.65,0.75,0.8] }; self.rect(&mut v,x,y,if i%7==0 {2.0}else{1.0},if i%7==0 {2.0}else{1.0},b); }
+        let t = self.started.elapsed().as_secs_f32();
+        for i in 0..180 { let depth = 0.25 + ((i * 37 % 100) as f32 / 100.0) * 0.75; let speed = 5.0 + depth * 24.0; let base_x = (i * 97 % self.size.width.max(1) as usize) as f32; let base_y = (i * 53 + 19) % self.size.height.max(1) as usize; let x = (base_x + t * speed) % width; let y = (base_y as f32 + (t * (1.0 + depth) + i as f32).sin() * 5.0) % (height - 74.0).max(1.0); let size = 0.8 + depth * 2.0; let brightness = 0.25 + depth * 0.55; self.rect(&mut v,x,y,size,size,[brightness * 0.72,brightness,brightness,0.5 + depth * 0.5]); }
         self.rect(&mut v, 0.0, height-74.0, width, 74.0, [0.03,0.12,0.17,0.94]);
         for i in 0..5 { let x=22.0+i as f32*66.0; self.rect(&mut v,x,height-62.0,48.0,48.0, if i==0 {PALE} else {THISTLE}); self.rect(&mut v,x+9.0,height-53.0,30.0,30.0, if i==0 {BG} else {INK}); self.rect(&mut v,x+15.0,height-47.0,18.0,18.0,if i==0 {PALE} else {[0.20,0.45,0.55,1.0]}); }
         for (i,w) in self.windows.iter().enumerate() {
@@ -154,16 +157,17 @@ impl<'a> State<'a> {
 }
 
 fn main() {
-    let event_loop=EventLoop::new().unwrap(); let window: &'static _=Box::leak(Box::new(WindowBuilder::new().with_title("Workspace — BeOS / MWM prototype").with_inner_size(PhysicalSize::new(1100,760)).build(&event_loop).unwrap()));
+    let event_loop=EventLoop::new().unwrap(); let window: &'static _=Box::leak(Box::new(WindowBuilder::new().with_title("Workspace — BeOS / MWM prototype").with_inner_size(PhysicalSize::new(1100,760)).with_fullscreen(Some(Fullscreen::Borderless(None))).build(&event_loop).unwrap()));
     let mut state=pollster::block_on(State::new(&window)); let mut last=Instant::now();
+    let mut fullscreen = true;
     event_loop.run(move |event, elwt| { elwt.set_control_flow(ControlFlow::Poll); match event {
         Event::WindowEvent { event, .. } => match event {
             WindowEvent::CloseRequested => elwt.exit(), WindowEvent::Resized(s)=>state.resize(s),
-            WindowEvent::CursorMoved { position, .. } => { state.cursor=(position.x as f32,position.y as f32); if let Some((i,dx,dy))=state.dragging { state.windows[i].x=state.cursor.0-dx; state.windows[i].y=state.cursor.1-dy; } },
+            WindowEvent::CursorMoved { position, .. } => { state.cursor=(position.x as f32,position.y as f32); if let Some((i,dx,dy))=state.dragging { state.windows[i].x=state.cursor.0-dx; state.windows[i].y=state.cursor.1-dy; window.set_cursor_icon(CursorIcon::Grabbing); } else if state.hit(state.cursor.0,state.cursor.1).is_some() { window.set_cursor_icon(CursorIcon::Grab); } else { window.set_cursor_icon(CursorIcon::Default); } },
             WindowEvent::MouseInput { state:ElementState::Pressed, button:MouseButton::Left, .. } => { if let Some(i)=state.hit(state.cursor.0,state.cursor.1) { state.focused=i; let w=&state.windows[i]; state.dragging=Some((i,state.cursor.0-w.x,state.cursor.1-w.y)); } },
             WindowEvent::MouseInput { state:ElementState::Released, button:MouseButton::Left, .. } => state.dragging=None,
-            WindowEvent::KeyboardInput { event:KeyEvent { physical_key:PhysicalKey::Code(code), state:ElementState::Pressed, repeat:false, .. }, .. } => match code { KeyCode::Tab=>state.focused=(state.focused+1)%state.windows.len(), KeyCode::KeyM=>state.show_menu=!state.show_menu, KeyCode::Equal|KeyCode::NumpadAdd=>state.text_scale=(state.text_scale+0.1).min(2.0), KeyCode::Minus|KeyCode::NumpadSubtract=>state.text_scale=(state.text_scale-0.1).max(0.8), KeyCode::Escape=>state.dragging=None, _=>{} },
-            WindowEvent::RedrawRequested => { let _=state.render(); }, _=>{}
+            WindowEvent::KeyboardInput { event:KeyEvent { physical_key:PhysicalKey::Code(code), state:ElementState::Pressed, repeat:false, .. }, .. } => match code { KeyCode::Tab=>state.focused=(state.focused+1)%state.windows.len(), KeyCode::KeyM=>state.show_menu=!state.show_menu, KeyCode::Equal|KeyCode::NumpadAdd=>state.text_scale=(state.text_scale+0.1).min(2.0), KeyCode::Minus|KeyCode::NumpadSubtract=>state.text_scale=(state.text_scale-0.1).max(0.8), KeyCode::F11=>{ fullscreen=!fullscreen; window.set_fullscreen(if fullscreen { Some(Fullscreen::Borderless(None)) } else { None }); }, KeyCode::Escape=>state.dragging=None, _=>{} },
+            WindowEvent::RedrawRequested => { match state.render() { Ok(()) => {}, Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => state.resize(state.size), Err(wgpu::SurfaceError::OutOfMemory) => elwt.exit(), Err(wgpu::SurfaceError::Timeout) => {} } }, _=>{}
         }, Event::AboutToWait => { if last.elapsed()>Duration::from_millis(15) { window.request_redraw(); last=Instant::now(); } }, _=>{}
     }}).unwrap();
 }

@@ -16,5 +16,6 @@ The demo needs an active X11 or Wayland display. It currently renders simulated 
 - `Tab` cycles focus.
 - `M` toggles the menu strip.
 - `=` / `+` increase text size; `-` decreases it.
+- `F11` toggles borderless fullscreen.
 - `Esc` releases a drag.
 - Close the demo window to exit.
