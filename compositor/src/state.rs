@@ -11,7 +11,7 @@ use smithay::{
             protocol::wl_surface::WlSurface,
         },
     },
-    utils::{Logical, Point},
+    utils::{Logical, Point, Rectangle},
     wayland::{
         compositor::{CompositorClientState, CompositorState},
         output::OutputManagerState,
@@ -40,6 +40,14 @@ pub struct Smallvil {
     pub popups: PopupManager,
 
     pub seat: Seat<Self>,
+
+    /// Windows not currently visible on the active desktop. The active desktop is
+    /// represented by `space`; keeping inactive windows out of the space means they
+    /// are omitted from rendering and input automatically.
+    pub workspaces: Vec<Vec<(Window, Point<i32, Logical>)>>,
+    pub active_workspace: usize,
+    pub minimized: Vec<(Window, Point<i32, Logical>)>,
+    pub maximized: Option<(WlSurface, Rectangle<i32, Logical>)>,
 }
 
 impl Smallvil {
@@ -104,10 +112,17 @@ impl Smallvil {
             data_device_state,
             popups,
             seat,
+            workspaces: (0..4).map(|_| Vec::new()).collect(),
+            active_workspace: 0,
+            minimized: Vec::new(),
+            maximized: None,
         }
     }
 
-    fn init_wayland_listener(display: Display<Smallvil>, event_loop: &mut EventLoop<Self>) -> OsString {
+    fn init_wayland_listener(
+        display: Display<Smallvil>,
+        event_loop: &mut EventLoop<Self>,
+    ) -> OsString {
         // Creates a new listening socket, automatically choosing the next available `wayland` socket name.
         let listening_socket = ListeningSocketSource::new_auto().unwrap();
 
@@ -146,12 +161,139 @@ impl Smallvil {
         socket_name
     }
 
-    pub fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
-        self.space.element_under(pos).and_then(|(window, location)| {
-            window
-                .surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)
-                .map(|(s, p)| (s, (p + location).to_f64()))
-        })
+    pub fn surface_under(
+        &self,
+        pos: Point<f64, Logical>,
+    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+        self.space
+            .element_under(pos)
+            .and_then(|(window, location)| {
+                window
+                    .surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)
+                    .map(|(s, p)| (s, (p + location).to_f64()))
+            })
+    }
+
+    pub fn focused_window(&self) -> Option<Window> {
+        let surface = self.seat.get_keyboard()?.current_focus()?;
+        self.space
+            .elements()
+            .find(|window| {
+                window
+                    .toplevel()
+                    .map(|t| t.wl_surface() == &surface)
+                    .unwrap_or(false)
+            })
+            .cloned()
+    }
+
+    pub fn switch_workspace(&mut self, target: usize) {
+        if target >= self.workspaces.len() || target == self.active_workspace {
+            return;
+        }
+
+        let current = self.active_workspace;
+        let visible: Vec<_> = self.space.elements().cloned().collect();
+        for window in visible {
+            if let Some(location) = self.space.element_location(&window) {
+                self.space.unmap_elem(&window);
+                self.workspaces[current].push((window, location));
+            }
+        }
+
+        let incoming = std::mem::take(&mut self.workspaces[target]);
+        for (window, location) in incoming {
+            self.space.map_element(window, location, false);
+        }
+        self.active_workspace = target;
+        self.seat.get_keyboard().unwrap().set_focus(
+            self,
+            None,
+            smithay::utils::SERIAL_COUNTER.next_serial(),
+        );
+    }
+
+    pub fn move_focused_to_workspace(&mut self, target: usize) {
+        if target >= self.workspaces.len() || target == self.active_workspace {
+            return;
+        }
+        let Some(window) = self.focused_window() else {
+            return;
+        };
+        let Some(location) = self.space.element_location(&window) else {
+            return;
+        };
+        self.space.unmap_elem(&window);
+        self.workspaces[target].push((window, location));
+        self.seat.get_keyboard().unwrap().set_focus(
+            self,
+            None,
+            smithay::utils::SERIAL_COUNTER.next_serial(),
+        );
+    }
+
+    pub fn minimize_focused(&mut self) {
+        if let Some(window) = self.focused_window() {
+            if let Some(location) = self.space.element_location(&window) {
+                self.space.unmap_elem(&window);
+                self.minimized.push((window, location));
+                self.seat.get_keyboard().unwrap().set_focus(
+                    self,
+                    None,
+                    smithay::utils::SERIAL_COUNTER.next_serial(),
+                );
+            }
+        }
+    }
+
+    pub fn restore_minimized(&mut self) {
+        if let Some((window, location)) = self.minimized.pop() {
+            let surface = window.toplevel().unwrap().wl_surface().clone();
+            self.space.map_element(window, location, true);
+            self.seat.get_keyboard().unwrap().set_focus(
+                self,
+                Some(surface),
+                smithay::utils::SERIAL_COUNTER.next_serial(),
+            );
+        }
+    }
+
+    pub fn toggle_maximize_focused(&mut self) {
+        let Some(window) = self.focused_window() else {
+            return;
+        };
+        let surface = window.toplevel().unwrap().wl_surface().clone();
+
+        if let Some((old_surface, old_rect)) = self.maximized.take() {
+            if old_surface == surface {
+                window.toplevel().unwrap().with_pending_state(|state| {
+                    state.states.unset(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized);
+                    state.size = Some(old_rect.size);
+                });
+                self.space.map_element(window.clone(), old_rect.loc, true);
+                window.toplevel().unwrap().send_pending_configure();
+                return;
+            }
+            self.maximized = Some((old_surface, old_rect));
+        }
+
+        let Some(output) = self.space.outputs().next() else {
+            return;
+        };
+        let Some(output_rect) = self.space.output_geometry(output) else {
+            return;
+        };
+        let Some(old_location) = self.space.element_location(&window) else {
+            return;
+        };
+        let old_rect = Rectangle::new(old_location, window.geometry().size);
+        window.toplevel().unwrap().with_pending_state(|state| {
+            state.states.set(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized);
+            state.size = Some(output_rect.size);
+        });
+        self.space.map_element(window.clone(), output_rect.loc, true);
+        window.toplevel().unwrap().send_pending_configure();
+        self.maximized = Some((surface, old_rect));
     }
 }
 

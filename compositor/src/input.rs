@@ -4,14 +4,19 @@ use smithay::{
         KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
     },
     input::{
-        keyboard::FilterResult,
-        pointer::{AxisFrame, ButtonEvent, MotionEvent},
+        keyboard::{FilterResult, KeysymHandle, keysyms},
+        pointer::{
+            AxisFrame, ButtonEvent, Focus, GrabStartData as PointerGrabStartData, MotionEvent,
+        },
     },
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::SERIAL_COUNTER,
 };
 
+use crate::grabs::{MoveSurfaceGrab, ResizeSurfaceGrab};
+use crate::grabs::resize_grab::ResizeEdge;
 use crate::state::Smallvil;
+use smithay::utils::Rectangle;
 
 impl Smallvil {
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
@@ -26,7 +31,16 @@ impl Smallvil {
                     event.state(),
                     serial,
                     time,
-                    |_, _, _| FilterResult::Forward,
+                    |state, modifiers, key| {
+                        if event.state() == smithay::backend::input::KeyState::Pressed
+                            && modifiers.logo
+                            && state.handle_global_key(key)
+                        {
+                            FilterResult::Intercept(())
+                        } else {
+                            FilterResult::Forward
+                        }
+                    },
                 );
             }
             InputEvent::PointerMotion { .. } => {}
@@ -63,6 +77,48 @@ impl Smallvil {
                 let button = event.button_code();
 
                 let button_state = event.state();
+
+                if ButtonState::Pressed == button_state
+                    && !pointer.is_grabbed()
+                    && self.seat.get_keyboard().unwrap().modifier_state().logo
+                {
+                    if let Some((window, _)) = self
+                        .space
+                        .element_under(pointer.current_location())
+                        .map(|(w, l)| (w.clone(), l))
+                    {
+                        let start_data =
+                            pointer.grab_start_data().unwrap_or(PointerGrabStartData {
+                                focus: None,
+                                button: button,
+                                location: pointer.current_location(),
+                            });
+                        let initial = self.space.element_location(&window).unwrap();
+                        if button == 0x110 {
+                            pointer.set_grab(
+                                self,
+                                MoveSurfaceGrab {
+                                    start_data,
+                                    window,
+                                    initial_window_location: initial,
+                                },
+                                serial,
+                                Focus::Clear,
+                            );
+                            return;
+                        } else if button == 0x111 {
+                            let rect = Rectangle::new(initial, window.geometry().size);
+                            let grab = ResizeSurfaceGrab::start(
+                                start_data,
+                                window,
+                                ResizeEdge::BOTTOM_RIGHT,
+                                rect,
+                            );
+                            pointer.set_grab(self, grab, serial, Focus::Clear);
+                            return;
+                        }
+                    }
+                }
 
                 if ButtonState::Pressed == button_state && !pointer.is_grabbed() {
                     if let Some((window, _loc)) = self
@@ -102,12 +158,12 @@ impl Smallvil {
             InputEvent::PointerAxis { event, .. } => {
                 let source = event.source();
 
-                let horizontal_amount = event
-                    .amount(Axis::Horizontal)
-                    .unwrap_or_else(|| event.amount_v120(Axis::Horizontal).unwrap_or(0.0) * 15.0 / 120.);
-                let vertical_amount = event
-                    .amount(Axis::Vertical)
-                    .unwrap_or_else(|| event.amount_v120(Axis::Vertical).unwrap_or(0.0) * 15.0 / 120.);
+                let horizontal_amount = event.amount(Axis::Horizontal).unwrap_or_else(|| {
+                    event.amount_v120(Axis::Horizontal).unwrap_or(0.0) * 15.0 / 120.
+                });
+                let vertical_amount = event.amount(Axis::Vertical).unwrap_or_else(|| {
+                    event.amount_v120(Axis::Vertical).unwrap_or(0.0) * 15.0 / 120.
+                });
                 let horizontal_amount_discrete = event.amount_v120(Axis::Horizontal);
                 let vertical_amount_discrete = event.amount_v120(Axis::Vertical);
 
@@ -140,5 +196,30 @@ impl Smallvil {
             }
             _ => {}
         }
+    }
+}
+
+impl Smallvil {
+    fn handle_global_key(&mut self, key: KeysymHandle<'_>) -> bool {
+        let sym = key.modified_sym();
+        match sym.raw() {
+            keysyms::KEY_Left => self.switch_workspace(self.active_workspace.saturating_sub(1)),
+            keysyms::KEY_Right => {
+                self.switch_workspace((self.active_workspace + 1) % self.workspaces.len())
+            }
+            keysyms::KEY_1..=keysyms::KEY_4 => {
+                self.switch_workspace((sym.raw() - keysyms::KEY_1) as usize)
+            }
+            keysyms::KEY_Q => {
+                if let Some(window) = self.focused_window() {
+                    window.toplevel().unwrap().send_close();
+                }
+            }
+            keysyms::KEY_M => self.toggle_maximize_focused(),
+            keysyms::KEY_N => self.minimize_focused(),
+            keysyms::KEY_R => self.restore_minimized(),
+            _ => return false,
+        }
+        true
     }
 }
