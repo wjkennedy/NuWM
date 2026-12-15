@@ -11,7 +11,7 @@ use smithay::{
             protocol::{wl_seat, wl_surface::WlSurface},
         },
     },
-    utils::{Rectangle, Serial},
+    utils::{Rectangle, Serial, SERIAL_COUNTER},
     wayland::{
         compositor::with_states,
         shell::xdg::{
@@ -33,7 +33,9 @@ impl XdgShellHandler for Smallvil {
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface);
+        let wl_surface = window.toplevel().unwrap().wl_surface().clone();
         self.space.map_element(window, (0, 0), false);
+        self.seat.get_keyboard().unwrap().set_focus(self, Some(wl_surface), SERIAL_COUNTER.next_serial());
     }
 
     fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {

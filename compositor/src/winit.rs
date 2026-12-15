@@ -9,6 +9,7 @@ use smithay::{
     },
     output::{Mode, Output, PhysicalProperties, Subpixel},
     reexports::calloop::EventLoop,
+    reexports::winit::monitor::Fullscreen,
     utils::{Rectangle, Transform},
 };
 
@@ -19,6 +20,7 @@ pub fn init_winit(
     state: &mut Smallvil,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (mut backend, winit) = winit::init()?;
+    backend.window().set_fullscreen(Some(Fullscreen::Borderless(None)));
 
     let mode = Mode {
         size: backend.window_size(),
