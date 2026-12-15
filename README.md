@@ -15,5 +15,6 @@ The demo needs an active X11 or Wayland display. It currently renders simulated 
 - Drag a window with the left mouse button.
 - `Tab` cycles focus.
 - `M` toggles the menu strip.
+- `=` / `+` increase text size; `-` decreases it.
 - `Esc` releases a drag.
 - Close the demo window to exit.
