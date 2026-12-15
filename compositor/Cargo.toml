@@ -1,0 +1,18 @@
+[package]
+name = "nuwm-compositor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tracing-subscriber = { version = "0.3.16", features = ["env-filter"] }
+bitflags = "2.2.1"
+
+[dependencies.smithay]
+git = "https://github.com/Smithay/smithay.git"
+rev = "96e0fa2652a075a8b83691d8e0ff12faeebf1f14"
+default-features = false
+features = [
+    "backend_winit",
+    "wayland_frontend",
+    "desktop",
+]
