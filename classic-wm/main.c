@@ -54,6 +54,35 @@ typedef enum {
 /* HACK: Find a better way to eat the extraneous Expose events on destruction of decorations */
 static Window decorationWindowDestroyed;
 static Window resizerDestroyed;
+static Atom wm_protocols;
+static Atom wm_delete_window;
+
+static void requestClose(Display *display, Window window) {
+	Atom *protocols = NULL;
+	int count = 0;
+	int supports_delete = 0;
+	int i;
+
+	if (XGetWMProtocols(display, window, &protocols, &count)) {
+		for (i = 0; i < count; i++) {
+			if (protocols[i] == wm_delete_window) supports_delete = 1;
+		}
+		XFree(protocols);
+	}
+	if (supports_delete) {
+		XEvent event = {0};
+		event.xclient.type = ClientMessage;
+		event.xclient.window = window;
+		event.xclient.message_type = wm_protocols;
+		event.xclient.format = 32;
+		event.xclient.data.l[0] = (long)wm_delete_window;
+		event.xclient.data.l[1] = CurrentTime;
+		XSendEvent(display, window, False, NoEventMask, &event);
+	}
+	else {
+		XKillClient(display, window);
+	}
+}
 
 static int handle_x_error(Display *display, XErrorEvent *event) {
 	char message[256];
@@ -307,6 +336,8 @@ int main (int argc, const char * argv[]) {
 	XSetErrorHandler(handle_x_error);
 
 	screen = DefaultScreen(display);
+	wm_protocols = XInternAtom(display, "WM_PROTOCOLS", False);
+	wm_delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
 
 	/* Find the window */
 	Window root = RootWindow(display, screen);
@@ -570,7 +601,7 @@ int main (int argc, const char * argv[]) {
 						drawCloseButton(display, releasedWindow->decorationWindow, gc, RECT_CLOSE_BTN);
 
 						if (pointIsInRect(x, y, RECT_CLOSE_BTN)) {
-							unclaimWindow(display, releasedWindow->actualWindow, pool);
+							requestClose(display, releasedWindow->actualWindow);
 						}
 					} break;
 #if COLLAPSE_BUTTON_ENABLED
