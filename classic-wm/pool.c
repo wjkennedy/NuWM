@@ -46,7 +46,10 @@ ManagedWindow *addWindowToPool(Display *display, Window decorationWindow, Window
 	mw->resizer = resizer;
 	mw->actualWindow = actualWindow;
 	mw->decorationWindow = decorationWindow;
-	mw->decorationBuffer = XdbeAllocateBackBufferName(display, decorationWindow, XdbeCopied);
+	/* Draw directly into the decoration window.  Allocating an Xdbe buffer
+	 * here causes BadMatch on nested servers whose visual is not double-buffer
+	 * capable. */
+	mw->decorationBuffer = decorationWindow;
 	updateWindowTitle(display, mw);
 
 	SLIST_INSERT_HEAD(&pool->windows, mw, entries);
@@ -58,10 +61,6 @@ void removeWindowFromPool(Display *display, ManagedWindow *managedWindow, Manage
 	(void)display;
 	SLIST_REMOVE(&pool->windows, managedWindow, ManagedWindow_t, entries);
 
-	/* FIXME: I need to be dealloced before the decoration window */
-	/*
-	XdbeDeallocateBackBufferName(display, this->decorationBuffer);
-	*/
 	XFree(managedWindow->title);
 	free(managedWindow);
 }

@@ -22,12 +22,15 @@
 
 #include <assert.h>
 #include <err.h>
+#include <stdlib.h>
 #include <string.h>
+#include <X11/Xft/Xft.h>
 #include "decorations.h"
 
 static unsigned long white;
 static unsigned long black;
-static XFontStruct *font;
+static XftFont *font;
+static Display *font_display;
 
 int pointIsInRect(const int px, const int py, const int rx, const int ry, int rw, int rh) {
 	rw++;
@@ -158,20 +161,35 @@ void drawDecorations(Display *display, Drawable window, GC gc, const char *title
 }
 
 void drawTitle(Display *display, Drawable window, GC gc, const char *title, XWindowAttributes attr){
+	XftDraw *draw;
+	XftColor color;
+	XGlyphInfo extents;
+	const char *font_name;
 	int twidth;
 
 	if (title) {
-		/* Set up text */
-		if (!font) {
-			font = XLoadQueryFont(display, TITLEBAR_FONTNAME);
+		/* Use an outline font through Xft; core X fonts cannot read TTF files. */
+		font_name = getenv("NUWM_FONT");
+		if (!font_name || !*font_name) {
+			font_name = TITLEBAR_FONTNAME;
+		}
+		if (!font || font_display != display) {
+			if (font) {
+				XftFontClose(font_display, font);
+			}
+			font = XftFontOpenName(display, DefaultScreen(display), font_name);
+			font_display = display;
 			if (!font) {
-				warnx("unable to load preferred font: " TITLEBAR_FONTNAME " using fixed");
-				font = XLoadQueryFont(display, "fixed");
-				assert(font);
+				warnx("unable to load Xft font '%s'", font_name);
+				font = XftFontOpenName(display, DefaultScreen(display), "sans-12");
+			}
+			if (!font) {
+				return;
 			}
 		}
-		XSetFont(display, gc, font->fid);
-		twidth = XTextWidth(font, title, (int)strlen(title));
+		XftTextExtentsUtf8(display, font, (const FcChar8 *)title,
+				(int)strlen(title), &extents);
+		twidth = (int)extents.xOff;
 
 		/* If the title wont fit, don't bother drawing it, just bail */
 		if (attr.width < (twidth + 42 + (2 * TITLEBAR_TEXT_MARGIN))) {
@@ -187,9 +205,25 @@ void drawTitle(Display *display, Drawable window, GC gc, const char *title, XWin
 					TITLEBAR_CONTROL_SIZE);
 
 		/* Draw title */
-		XSetForeground(display, gc, black);
-		XSetBackground(display, gc, white);
-		XDrawString(display, window, gc, ((attr.width - twidth)/ 2), TITLEBAR_TEXT_OFFSET, title, (int)strlen(title));
+		draw = XftDrawCreate(display, window,
+				DefaultVisual(display, DefaultScreen(display)),
+				DefaultColormap(display, DefaultScreen(display)));
+		if (!draw) {
+			return;
+		}
+		if (XftColorAllocName(display,
+				DefaultVisual(display, DefaultScreen(display)),
+				DefaultColormap(display, DefaultScreen(display)),
+				"black", &color)) {
+			XftDrawStringUtf8(draw, &color, font,
+					((attr.width - twidth) / 2),
+					4 + font->ascent,
+					(const FcChar8 *)title, (int)strlen(title));
+			XftColorFree(display,
+					DefaultVisual(display, DefaultScreen(display)),
+					DefaultColormap(display, DefaultScreen(display)), &color);
+		}
+		XftDrawDestroy(draw);
 	}
 }
 

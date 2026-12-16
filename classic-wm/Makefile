@@ -5,7 +5,10 @@ CFLAGS+=  -Wall -Werror -DCOLLAPSE_BUTTON_ENABLED=$(COLLAPSE_BUTTON_ENABLED)
 
 CFLAGS+=  -I/usr/include/X11
 LDFLAGS+= -L/usr/lib/X11
-LDLIBS+=  -lX11 -lXext
+LDLIBS+=  -lX11
+XFT_CFLAGS?= $(shell pkg-config --cflags xft 2>/dev/null)
+XFT_LIBS?= $(shell pkg-config --libs xft 2>/dev/null)
+CFLAGS+=  $(XFT_CFLAGS)
 
 PROG= classic-wm
 SRCS= main.c decorations.c pool.c bias.c
@@ -16,8 +19,8 @@ PREFS_CFLAGS?= -I$(HOME)/.local/include
 PREFS_LDFLAGS?= -L$(HOME)/.local/lib -Wl,-rpath,$(HOME)/.local/lib
 
 $(PROG): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS)
-	echo "$(CC) $(CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS)"
+	$(CC) $(CFLAGS) $(XFT_CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS) $(XFT_LIBS)
+	echo "$(CC) $(CFLAGS) $(XFT_CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS) $(XFT_LIBS)"
 
 $(PREFS): preferences.c
 	$(CC) $(CFLAGS) $(PREFS_CFLAGS) -o $@ preferences.c $(PREFS_LDFLAGS) -lneXtaw -lXt -lX11 -lXmu -lXext -lSM -lICE

@@ -24,12 +24,11 @@
 #define classic_wm_pool_h
 
 #include <X11/Xlib.h>
-#include <X11/extensions/Xdbe.h>
 #include <sys/queue.h>
 
 struct ManagedWindow_t {
 	Window decorationWindow;
-	XdbeBackBuffer decorationBuffer;
+	Window decorationBuffer;
 	Window actualWindow;
 	Window resizer;
 

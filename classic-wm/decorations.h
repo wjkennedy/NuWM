@@ -24,10 +24,9 @@
 #define _decorations_h
 
 #include <X11/Xlib.h>
-#include <X11/extensions/Xdbe.h>
 
 /* Titlebar Font */
-#define TITLEBAR_FONTNAME       "-*-Chicago-*-*-*--12-*-*-*-*-*-*-*"
+#define TITLEBAR_FONTNAME       "Espy Sans Revived Twelve-12"
 
 /* Hard dimensions */
 #define TITLEBAR_THICKNESS         (19)                            /* px tall (This should scale everything else) */
@@ -65,15 +64,11 @@
 /* Cursors */
 #define XC_left_ptr (68)
 
-/* Double Buffering */
+/* Direct X11 drawing.  The old Xdbe path is not reliable on every nested
+ * server and can produce BadMatch for an otherwise valid decoration window. */
 #define DRAW_ACTION(display, window, action) { \
-	XdbeSwapInfo swap_info; \
-	swap_info.swap_window = window; \
-	swap_info.swap_action = XdbeCopied; \
-	XdbeBeginIdiom(display); \
 	action \
-	XdbeSwapBuffers(display, &swap_info, 1); \
-	XdbeEndIdiom(display); \
+	XFlush(display); \
 }
 
 
