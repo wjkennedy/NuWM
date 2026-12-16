@@ -74,3 +74,29 @@ keyboard focus state, activation state, disabled state, and accessible label.
 
 The ROM and Toolbox references guide the subsystem boundaries; the Figma kit
 guides geometry, states, visual rhythm, and interaction examples.
+
+## HIG acceptance checklist
+
+The 1992 Macintosh Human Interface Guidelines are the behavioral authority for
+the shell. The implementation must preserve:
+
+- **Consistency:** the same menu, titlebar, selection, button, and keyboard
+  behavior everywhere.
+- **Direct manipulation:** objects visibly select, move, open, and change state
+  in response to the user's action.
+- **See-and-point:** visible objects and commands are discoverable without a
+  command language, while Bias remains available for automation.
+- **User control:** no unexpected rearrangement, focus theft, or irreversible
+  action without confirmation.
+- **Feedback and forgiveness:** pressed, selected, disabled, busy, and failed
+  states are visible; destructive actions are recoverable where possible.
+- **Modelessness:** prefer windows and palettes that remain useful while the
+  user works elsewhere; reserve modal dialogs for decisions that truly block
+  progress.
+- **Accessibility:** every visible control has a keyboard path, a readable
+  label, a clear focus state, and a usable high-contrast/one-bit rendering.
+
+Unavailable commands remain visible and dimmed when their presence explains
+the application's model. This is especially important for the Apple/Finder
+menus and Control Panels, where the menu structure should remain stable across
+contexts.
