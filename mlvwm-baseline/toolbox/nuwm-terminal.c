@@ -56,7 +56,8 @@ static void read_pty(void) {
         unsigned char c = buffer[i];
         /* Keep the first client intentionally small: consume common ANSI CSI
          * sequences so shells remain legible without a bitmap terminal font. */
-        if (esc) { if ((c >= '@' && c <= '~')) esc = 0; continue; }
+        if (esc == 1) { esc = (c == '[') ? 2 : 0; continue; }
+        if (esc == 2) { if (c >= '@' && c <= '~') esc = 0; continue; }
         if (c == 0x1b) { esc = 1; continue; }
         put_char(c);
     }
