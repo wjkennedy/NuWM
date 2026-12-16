@@ -24,6 +24,8 @@ pub fn init_winit(
     backend
         .window()
         .set_fullscreen(Some(Fullscreen::Borderless(None)));
+    backend.window().focus_window();
+    backend.window().set_cursor_visible(true);
 
     let mode = Mode {
         size: backend.window_size(),
@@ -72,6 +74,11 @@ pub fn init_winit(
                 WinitEvent::Input(event) => {
                     state.process_input_event(event);
                     backend.window().request_redraw();
+                }
+                WinitEvent::Focus(focused) if focused => {
+                    state.focus_top_window();
+                    state.request_redraw();
+                    backend.window().set_cursor_visible(true);
                 }
                 WinitEvent::Redraw => {
                     if !state.needs_redraw {

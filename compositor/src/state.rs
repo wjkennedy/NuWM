@@ -195,6 +195,18 @@ impl Smallvil {
             .cloned()
     }
 
+    pub fn focus_top_window(&mut self) {
+        let window = self.space.elements().next_back().cloned();
+        if let Some(window) = window {
+            let surface = window.toplevel().unwrap().wl_surface().clone();
+            self.seat.get_keyboard().unwrap().set_focus(
+                self,
+                Some(surface),
+                smithay::utils::SERIAL_COUNTER.next_serial(),
+            );
+        }
+    }
+
     pub fn switch_workspace(&mut self, target: usize) {
         if target >= self.workspaces.len() || target == self.active_workspace {
             return;

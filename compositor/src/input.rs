@@ -23,6 +23,12 @@ impl Smallvil {
         self.request_redraw();
         match event {
             InputEvent::Keyboard { event, .. } => {
+                // The outer winit window can lose host focus while the nested
+                // desktop still has a mapped client. Recover compositor focus
+                // before forwarding the physical key event.
+                if self.seat.get_keyboard().unwrap().current_focus().is_none() {
+                    self.focus_top_window();
+                }
                 let serial = SERIAL_COUNTER.next_serial();
                 let time = Event::time(&event);
 
