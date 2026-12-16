@@ -109,47 +109,6 @@ impl Scene {
                     Point::from((location.x + 5, location.y + 6)),
                     Size::from((size.w.max(1), size.h.max(1))),
                 );
-                // The titlebar sits just above the client surface. The three
-                // controls are simple vector rectangles for now; text and icons
-                // will be layered in through the shared text renderer.
-                let titlebar = Rectangle::new(
-                    Point::from((location.x, location.y - 26)),
-                    Size::from((size.w.max(160), 24)),
-                );
-                let active = self.is_active(space, window);
-                self.rect(
-                    &mut elements,
-                    titlebar,
-                    if active {
-                        [0.80, 0.96, 0.91, 1.0]
-                    } else {
-                        [0.30, 0.48, 0.57, 1.0]
-                    },
-                );
-                self.rect(
-                    &mut elements,
-                    Rectangle::new(
-                        Point::from((titlebar.loc.x + titlebar.size.w - 66, titlebar.loc.y + 6)),
-                        Size::from((12, 12)),
-                    ),
-                    [0.16, 0.32, 0.40, 1.0],
-                );
-                self.rect(
-                    &mut elements,
-                    Rectangle::new(
-                        Point::from((titlebar.loc.x + titlebar.size.w - 46, titlebar.loc.y + 6)),
-                        Size::from((12, 12)),
-                    ),
-                    [0.16, 0.32, 0.40, 1.0],
-                );
-                self.rect(
-                    &mut elements,
-                    Rectangle::new(
-                        Point::from((titlebar.loc.x + titlebar.size.w - 26, titlebar.loc.y + 6)),
-                        Size::from((12, 12)),
-                    ),
-                    [0.16, 0.32, 0.40, 1.0],
-                );
                 live.insert(id);
                 let shadow = self.shadow_state.entry(id).or_insert_with(|| ShadowState {
                     id: Id::new(),
@@ -171,14 +130,6 @@ impl Scene {
             self.shadow_state.retain(|id, _| live.contains(id));
         }
         elements
-    }
-
-    fn is_active(&self, space: &Space<Window>, candidate: &Window) -> bool {
-        space
-            .elements()
-            .next_back()
-            .map(|top| top == candidate)
-            .unwrap_or(false)
     }
 
     fn rect(

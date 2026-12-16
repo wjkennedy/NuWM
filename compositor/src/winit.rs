@@ -10,7 +10,7 @@ use smithay::{
     },
     output::{Mode, Output, PhysicalProperties, Subpixel},
     reexports::calloop::EventLoop,
-    reexports::winit::monitor::Fullscreen,
+    reexports::winit::{cursor::Cursor, monitor::Fullscreen},
     utils::{Rectangle, Transform},
 };
 
@@ -24,8 +24,13 @@ pub fn init_winit(
     backend
         .window()
         .set_fullscreen(Some(Fullscreen::Borderless(None)));
+    backend.window().set_decorations(false);
+    backend.window().set_maximized(true);
     backend.window().focus_window();
     backend.window().set_cursor_visible(true);
+    backend
+        .window()
+        .set_cursor(Cursor::Icon(cursor_icon::CursorIcon::Default));
 
     let mode = Mode {
         size: backend.window_size(),

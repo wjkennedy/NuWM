@@ -613,6 +613,7 @@ name = "nuwm-compositor"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "cursor-icon",
  "serde_json",
  "smithay",
  "tracing-subscriber",
