@@ -62,8 +62,6 @@ static int handle_x_error(Display *display, XErrorEvent *event) {
 	 * operation such as XUngrabButton.  Xlib's default handler would terminate
 	 * the entire desktop session for that harmless race. */
 	if (event->error_code == BadWindow) {
-		warnx("ignoring X11 BadWindow during cleanup (request %d, resource 0x%lx)",
-				event->request_code, event->resourceid);
 		return 0;
 	}
 	warnx("X11 error: %s (request %d, resource 0x%lx)", message,
@@ -271,7 +269,9 @@ static void claimAllWindows(Display *display, Window root, ManagedWindowPool *po
 	unsigned int i;
 	for (i = 0; i < nchildren; i++) {
 		if (children[i] && children[i] != root) {
-			GC gc = XCreateGC(display, children[i], 0, 0);
+			/* The client may disappear while startup events are being drained;
+			 * use the stable root as the GC owner instead of a client drawable. */
+			GC gc = XCreateGC(display, root, 0, 0);
 			claimWindow(display, children[i], root, gc, pool);
 			XFlush(display);
 			XFreeGC(display, gc);
@@ -403,7 +403,9 @@ int main (int argc, const char * argv[]) {
 				break;
 		}
 
-		GC gc = XCreateGC(display, ev.xany.window, 0, 0);
+		/* Events can outlive their windows.  A GC created from the event window
+		 * turns a stale event into BadDrawable/BadGC; the root is stable. */
+		GC gc = XCreateGC(display, root, 0, 0);
 		switch (ev.type) {
 			case MapRequest: {
 				if (!ev.xmaprequest.window) {
@@ -616,7 +618,7 @@ int main (int argc, const char * argv[]) {
 			} break;
 		}
 
-		XFreeGC(display, gc);
+		if (gc) XFreeGC(display, gc);
 	}
 
 	menu_destroy(menu);
