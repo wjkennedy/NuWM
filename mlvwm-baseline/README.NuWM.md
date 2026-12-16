@@ -17,5 +17,21 @@ make
 DISPLAY=:1 ./mlvwm
 ```
 
+## Configuration
+
+The companion [mlvwmrc](https://github.com/morgant/mlvwmrc) set is preserved
+under `config/`. It supplies the System 7/Mac OS 8/9 themes, application menu
+definitions, virtual desktops, startup commands, and helper scripts.
+
+To test the checked-in configuration from this directory:
+
+```sh
+cd config
+DISPLAY=:1 ../mlvwm -f .mlvwmrc
+```
+
+The checked-in configuration is intentionally separate from `$HOME`; it does
+not overwrite a user's existing `.mlvwmrc` or `.mlvwm/` directory.
+
 The source retains its upstream copyright and permission notices. NuWM-specific
 adaptations should remain clearly marked in subsequent changes.
