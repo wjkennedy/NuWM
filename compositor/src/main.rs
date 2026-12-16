@@ -14,6 +14,7 @@ pub use state::Smallvil;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_logging();
+    configure_cursor_theme();
 
     let mut event_loop: EventLoop<Smallvil> = EventLoop::try_new()?;
 
@@ -38,6 +39,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     })?;
 
     Ok(())
+}
+
+fn configure_cursor_theme() {
+    let Some(home) = std::env::var_os("HOME") else { return };
+    let theme = std::path::PathBuf::from(home).join(".icons/itomatOS-Cursors-rc1");
+    if theme.is_dir() {
+        unsafe {
+            std::env::set_var("XCURSOR_THEME", "itomatOS-Cursors-rc1");
+            std::env::set_var("XCURSOR_PATH", format!("{}:/usr/share/icons", theme.parent().unwrap().display()));
+        }
+        eprintln!("NuWM cursor theme: {}", theme.display());
+    }
 }
 
 fn init_logging() {

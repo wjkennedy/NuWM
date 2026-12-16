@@ -26,3 +26,9 @@ Click a window to focus and raise it. With the Logo/Super key held:
 
 The compositor currently exposes four desktops. Xwayland and a visible dock/task
 list are the next pieces needed for a more complete desktop experience.
+
+## Cursor theme
+
+NuWM automatically selects `itomatOS-Cursors-rc1` when it is installed at
+`~/.icons/itomatOS-Cursors-rc1`. The theme is the classic Xcursor set from
+[themestuff](https://github.com/juddy/themestuff/tree/master/itomatOS-Cursors-rc1).
