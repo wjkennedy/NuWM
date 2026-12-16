@@ -1,3 +1,4 @@
 *.o
 mlvwm
 bias-demo/Xterm.log*
+toolbox/nuwm-control-panel

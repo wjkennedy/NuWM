@@ -1,7 +1,7 @@
 Menu ControlPanels, Label "Control Panels"
 "Bias Workspace" NonSelect, Gray, Action Nop
 "Window List" NonSelect, Gray, Action Nop
-"System Preferences" NonSelect, Gray, Action Nop
+"System Preferences" Action Exec "System Preferences" exec ../toolbox/nuwm-control-panel
 END
 Menu Apple, Stick
 "About This Computer..." NonSelect, Gray, Action About
