@@ -292,7 +292,11 @@ int main (int argc, const char * argv[]) {
 	/* Initial capture of all windows on startup */
 	claimAllWindows(display, root, pool);
 
-	XSelectInput(display, root, StructureNotifyMask | SubstructureNotifyMask /* CreateNotify */ | ButtonPressMask);
+	/* Become the X11 window manager: redirect mapping/configuration of
+	 * top-level clients before they reach the root window. */
+	XSelectInput(display, root,
+		StructureNotifyMask | SubstructureRedirectMask | SubstructureNotifyMask | ButtonPressMask);
+	XFlush(display);
 	BiasServer *bias = bias_create();
 	int xfd = ConnectionNumber(display);
 
@@ -357,10 +361,20 @@ int main (int argc, const char * argv[]) {
 					continue;
 				}
 			} break;
+			case MapRequest:
+				/* Redirected top-level mapping is handled below, after the
+				 * per-event graphics context has been created. */
+				break;
 		}
 
 		GC gc = XCreateGC(display, ev.xany.window, 0, 0);
 		switch (ev.type) {
+			case MapRequest: {
+				if (!ev.xmaprequest.window) {
+					break;
+				}
+				claimWindow(display, ev.xmaprequest.window, root, gc, pool);
+			} break;
 			case ButtonPress: {
 				ManagedWindow *mw = managedWindowForWindow(display, ev.xkey.subwindow, pool);
 				if (!mw) {
