@@ -11,14 +11,23 @@ PROG= classic-wm
 SRCS= main.c decorations.c pool.c bias.c
 OBJS= $(SRCS:.c=.o)
 
+PREFS= nuwm-preferences
+PREFS_CFLAGS?= -I$(HOME)/.local/include
+PREFS_LDFLAGS?= -L$(HOME)/.local/lib -Wl,-rpath,$(HOME)/.local/lib
+
 $(PROG): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS)
 	echo "$(CC) $(CFLAGS) -o $@ $(OBJS) $(LDFLAGS) $(LDLIBS)"
 
-clean:
-	rm -f $(PROG) $(OBJS)
+$(PREFS): preferences.c
+	$(CC) $(CFLAGS) $(PREFS_CFLAGS) -o $@ preferences.c $(PREFS_LDFLAGS) -lneXtaw -lXt -lX11 -lXmu -lXext -lSM -lICE
 
-.PHONY: clean
+preferences: $(PREFS)
+
+clean:
+	rm -f $(PROG) $(PREFS) $(OBJS)
+
+.PHONY: clean preferences
 
 
 install:

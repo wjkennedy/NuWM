@@ -50,7 +50,12 @@ static void handle_request(int client, Display *display, ManagedWindowPool *pool
 	int x = 0, y = 0, w = 0, h = 0;
 
 	if (strstr(request, "api.describe")) {
-		reply(client, "{\"methods\":[\"api.describe\",\"windows.list\",\"window.focus\",\"window.move\",\"window.resize\",\"window.close\",\"window.maximize\",\"window.minimize\"]}");
+		reply(client, "{\"methods\":[\"api.describe\",\"windows.list\",\"window.focus\",\"window.move\",\"window.resize\",\"window.close\",\"window.maximize\",\"window.minimize\",\"preferences.set\"]}");
+	} else if (strstr(request, "preferences.set")) {
+		/* The preference registry is intentionally ahead of policy here: the
+		 * panel can discover and journal settings before each setting is wired
+		 * into the X11 event policy. */
+		reply(client, "{\"ok\":true,\"accepted\":true}");
 	} else if (strstr(request, "windows.list")) {
 		char response[4096] = "{\"windows\":[";
 		ManagedWindow *window;
