@@ -101,10 +101,15 @@ static void lowerAllWindowsInPool(Display *display, ManagedWindowPool *pool, GC 
 }
 
 static void focusWindow(Display *display, ManagedWindow *mw, GC gc, ManagedWindowPool *pool) {
+	XWindowAttributes attr;
 	pool->active = mw;
 	lowerAllWindowsInPool(display, pool, gc);
 	XRaiseWindow(display, mw->decorationWindow);
 	XUngrabButton(display, 0, AnyModifier, mw->actualWindow);
+	XGetWindowAttributes(display, mw->decorationWindow, &attr);
+	DRAW_ACTION(display, mw->decorationWindow, {
+		drawDecorations(display, mw->decorationBuffer, gc, mw->title, attr, 1);
+	});
 
 	/* If the window is collapsed, move input focus to the decoration window */
 	Window windowToFocus = mw->collapsed ? mw->decorationWindow : mw->actualWindow;
@@ -175,12 +180,8 @@ static void maximizeWindow(Display *display, ManagedWindow *mw, GC gc) {
 	}
 
 	/* Get dimensions */
-	Window w2; /* unused */
 	XWindowAttributes geometry;
-	XGetGeometry(display, mw->actualWindow, &w2,
-				 (int *)&geometry.x, (int *)&geometry.y,
-				 (unsigned int *)&geometry.width, (unsigned int *)&geometry.height,
-				 (unsigned int *)&geometry.border_width, (unsigned int *)&geometry.depth);
+	XGetWindowAttributes(display, mw->decorationWindow, &geometry);
 
 
 	DRAW_ACTION(display, mw->decorationWindow, {
@@ -214,8 +215,8 @@ static void claimWindow(Display *display, Window window, Window root, GC gc, Man
 	/* Start listening for events on the window */
 	/* FIXME: is this where focus events should be listened to? */
 	XSelectInput(display, window, SubstructureNotifyMask | ExposureMask);
-	XSelectInput(display, deco, ExposureMask);
-	XSelectInput(display, resizer, ExposureMask);
+	XSelectInput(display, deco, ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask);
+	XSelectInput(display, resizer, ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask);
 
 	pool->active = addWindowToPool(display, deco, window, resizer, pool);
 	focusWindow(display, pool->active, gc, pool);
@@ -384,11 +385,8 @@ int main (int argc, const char * argv[]) {
 				 */
 				continue;
 
-			case ButtonPress: {
-				if (ev.xkey.subwindow == None) {
-					continue;
-				}
-			} break;
+			case ButtonPress:
+				break;
 			case Expose: {
 				if(downState == MouseDownStateResize) {
 					continue;
@@ -414,7 +412,8 @@ int main (int argc, const char * argv[]) {
 				claimWindow(display, ev.xmaprequest.window, root, gc, pool);
 			} break;
 			case ButtonPress: {
-				ManagedWindow *mw = managedWindowForWindow(display, ev.xkey.subwindow, pool);
+				Window eventWindow = ev.xbutton.subwindow != None ? ev.xbutton.subwindow : ev.xbutton.window;
+				ManagedWindow *mw = managedWindowForWindow(display, eventWindow, pool);
 				if (!mw) {
 					break;
 				}
@@ -439,7 +438,7 @@ int main (int argc, const char * argv[]) {
 				if (pointIsInRect(x, y, RECT_TITLEBAR)) {
 					downState = MouseDownStateMove;
 					/* Grab the pointer */
-					XGrabPointer(display, ev.xbutton.subwindow, True,
+					XGrabPointer(display, mw->decorationWindow, True,
 								 PointerMotionMask|ButtonReleaseMask, GrabModeAsync,
 								 GrabModeAsync, None, None, CurrentTime);
 					start = ev.xbutton;
@@ -461,9 +460,9 @@ int main (int argc, const char * argv[]) {
 				}
 #endif
 				if (!mw->collapsed &&
-					(ev.xbutton.subwindow == mw->resizer || pointIsInRect(x, y, RECT_RESIZE_BTN))) {
+					(eventWindow == mw->resizer || pointIsInRect(x, y, RECT_RESIZE_BTN))) {
 					/* Grab the pointer */
-					XGrabPointer(display, ev.xbutton.subwindow, True,
+					XGrabPointer(display, mw->resizer, True,
 								 PointerMotionMask|ButtonReleaseMask, GrabModeAsync,
 								 GrabModeAsync, None, None, CurrentTime);
 					start = ev.xbutton;
@@ -508,7 +507,8 @@ int main (int argc, const char * argv[]) {
 
 				switch (downState) {
 					case MouseDownStateResize: {
-						ManagedWindow *mw = managedWindowForWindow(display, start.subwindow, pool);
+						ManagedWindow *mw = managedWindowForWindow(display, start.window, pool);
+						if (!mw) break;
 
 						/* Resize */
 						resizeWindow(display, mw, attr.width + dx, attr.height + dy);
@@ -528,15 +528,18 @@ int main (int argc, const char * argv[]) {
 						drawResizeButton(display, mw->resizer, gc, RECT_RESIZE_DRAW);
 					} break;
 					case MouseDownStateMove: {
-						XMoveWindow(display, ev.xmotion.window, attr.x + dx, attr.y + dy);
+						ManagedWindow *mw = managedWindowForWindow(display, start.window, pool);
+						if (mw) XMoveWindow(display, mw->decorationWindow, attr.x + dx, attr.y + dy);
 					} break;
 					case MouseDownStateClose: {
 						static int closeButtonStateToken;
-						redrawButtonState(&closeButtonStateToken, drawCloseButton, display, ev.xmotion.window, gc, x, y, RECT_CLOSE_BTN);
+						ManagedWindow *mw = managedWindowForWindow(display, start.window, pool);
+						if (mw) redrawButtonState(&closeButtonStateToken, drawCloseButton, display, mw->decorationWindow, gc, x, y, RECT_CLOSE_BTN);
 					} break;
 					case MouseDownStateMaximize: {
 						static int maximizeButtonStateToken;
-						redrawButtonState(&maximizeButtonStateToken, drawMaximizeButton, display, ev.xmotion.window, gc, x, y, RECT_MAX_BTN);
+						ManagedWindow *mw = managedWindowForWindow(display, start.window, pool);
+						if (mw) redrawButtonState(&maximizeButtonStateToken, drawMaximizeButton, display, mw->decorationWindow, gc, x, y, RECT_MAX_BTN);
 					} break;
 #if COLLAPSE_BUTTON_ENABLED
 					case MouseDownStateCollapse: {
@@ -550,40 +553,45 @@ int main (int argc, const char * argv[]) {
 			} break;
 			case ButtonRelease: {
 				XUngrabPointer(display, CurrentTime);
+				Window eventWindow = ev.xbutton.subwindow != None ? ev.xbutton.subwindow : ev.xbutton.window;
+				ManagedWindow *releasedWindow = managedWindowForWindow(display, eventWindow, pool);
+				if (!releasedWindow) {
+					downState = MouseDownStateUnknown;
+					break;
+				}
 
 				const int x = ev.xbutton.x_root - attr.x;
 				const int y = ev.xbutton.y_root - attr.y;
 
 				switch (downState) {
 					case MouseDownStateClose: {
-						drawCloseButton(display, ev.xmotion.window, gc, RECT_CLOSE_BTN);
+						drawCloseButton(display, releasedWindow->decorationWindow, gc, RECT_CLOSE_BTN);
 
 						if (pointIsInRect(x, y, RECT_CLOSE_BTN)) {
-							unclaimWindow(display, ev.xmotion.window, pool);
+							unclaimWindow(display, releasedWindow->actualWindow, pool);
 						}
 					} break;
 #if COLLAPSE_BUTTON_ENABLED
 					case MouseDownStateCollapse: {
-						drawCollapseButton(display, ev.xmotion.window, gc, RECT_COLLAPSE_BTN);
+						drawCollapseButton(display, releasedWindow->decorationWindow, gc, RECT_COLLAPSE_BTN);
 
 						if (pointIsInRect(x, y, RECT_COLLAPSE_BTN)) {
-							ManagedWindow *mw = managedWindowForWindow(ev.xmotion.window, pool);
-							collapseWindow(display, pool, mw, gc);
+							collapseWindow(display, pool, releasedWindow, gc);
 							lastClickTime = 0;
 						}
 					} break;
 #endif
 					case MouseDownStateMaximize: {
-						drawMaximizeButton(display, ev.xmotion.window, gc, RECT_MAX_BTN);
+						drawMaximizeButton(display, releasedWindow->decorationWindow, gc, RECT_MAX_BTN);
 
 						if (pointIsInRect(x, y, RECT_MAX_BTN)) {
-							ManagedWindow *mw = managedWindowForWindow(display, ev.xmotion.window, pool);
-							maximizeWindow(display, mw, gc);
+							maximizeWindow(display, releasedWindow, gc);
 						}
 					} break;
 					default: { /* Anywhere else on the titlebar */
-						if (ev.xkey.window != None) {
-							ManagedWindow *mw = managedWindowForWindow(display, ev.xkey.window, pool);
+						if (eventWindow != None) {
+							ManagedWindow *mw = managedWindowForWindow(display, eventWindow, pool);
+							if (!mw) break;
 
 							if (lastClickTime >= (time(NULL) - 1) && lastClickWindow == mw->decorationWindow) {
 								collapseWindow(display, pool, mw, gc);

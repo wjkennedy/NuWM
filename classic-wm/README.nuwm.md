@@ -20,7 +20,7 @@ from the three font archives into a user font directory,
 then refresh the font cache:
 
 ```sh
-mkdir -p ~/.local/share/fonts/EspySansRevivedTwelve
+mkdir -p ~/.local/share/fonts/EspySansRevived
 cp EspySansRevivedNine-*.ttf EspySansRevivedTen-*.ttf \
    EspySansRevivedTwelve-*.ttf ~/.local/share/fonts/EspySansRevived/
 fc-cache -f ~/.local/share/fonts
@@ -41,6 +41,22 @@ small native X11 hooks that can grow with the BiasIsn’tAppleScript surface.
 The old Xdbe back-buffer allocation is intentionally not used for decoration
 windows. Some nested X servers report `BadMatch` for that path; direct X11
 drawing keeps the decoration path portable and predictable.
+
+## Running from macOS
+
+Do not point the window manager at XQuartz's root display through `ssh -Y`.
+NuWM must own a separate nested X server; XQuartz's rootless server can crash
+while processing a remote window manager's root-window drawing. From an SSH
+session with X forwarding enabled, use:
+
+```sh
+Xephyr :1 -fullscreen &
+sleep 1
+DISPLAY=:1 ./classic-wm &
+DISPLAY=:1 xterm &
+```
+
+XQuartz then displays one nested Xephyr window, while NuWM controls `:1`.
 
 The BiasIsn’tAppleScript control endpoint is the existing per-user socket:
 

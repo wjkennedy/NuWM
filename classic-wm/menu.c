@@ -67,6 +67,25 @@ static void show_popup(NuMenu *menu) {
 	draw_popup(menu);
 }
 
+static void launch_program(const char *program, const char *arg) {
+	pid_t child = fork();
+	if (child == 0) {
+		execl(program, program, arg, (char *)NULL);
+		execlp(program, program, arg, (char *)NULL);
+		_exit(127);
+	}
+}
+
+static void launch_preferences(void) {
+	pid_t child = fork();
+	if (child == 0) {
+		execl("/home/wjk/workspace-demo/classic-wm/nuwm-preferences", "nuwm-preferences", (char *)NULL);
+		execl("/usr/local/bin/nuwm-preferences", "nuwm-preferences", (char *)NULL);
+		execlp("nuwm-preferences", "nuwm-preferences", (char *)NULL);
+		_exit(127);
+	}
+}
+
 NuMenu *menu_create(Display *display, Window root) {
 	NuMenu *menu = calloc(1, sizeof(*menu));
 	XSetWindowAttributes attributes;
@@ -102,10 +121,8 @@ int menu_handle_event(NuMenu *menu, XEvent *event) {
 		if (event->type == ButtonPress) {
 			int row = event->xbutton.y / MENU_ROW_HEIGHT;
 			hide_popup(menu);
-			if (row == 1) {
-				pid_t child = fork();
-				if (child == 0) { execlp("nuwm-preferences", "nuwm-preferences", (char *)NULL); _exit(127); }
-			}
+			if (row == 0) launch_program("/usr/bin/xmessage", "NuWM — BiasIsntAppleScript native X11 window manager");
+			if (row == 1) launch_preferences();
 			if (row == 2) return -1;
 		}
 		return 1;
