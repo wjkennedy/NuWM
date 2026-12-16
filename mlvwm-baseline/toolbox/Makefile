@@ -1,7 +1,7 @@
 CC ?= cc
 CFLAGS ?= -O2 -g -Wall
 CFLAGS += $(shell pkg-config --cflags xft)
-LDLIBS += $(shell pkg-config --libs xft) -lX11 -lutil
+LDLIBS += $(shell pkg-config --libs xft) -lX11 -lXpm -lutil
 
 all: nuwm-control-panel nuwm-terminal nuwm-finder
 
