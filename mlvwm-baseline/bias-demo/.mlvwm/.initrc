@@ -1,0 +1,3 @@
+InitFunction
+Exec "xterm" xterm -ls &
+END

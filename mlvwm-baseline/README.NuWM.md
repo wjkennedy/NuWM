@@ -36,5 +36,18 @@ working directory.
 The checked-in configuration is intentionally separate from `$HOME`; it does
 not overwrite a user's existing `.mlvwmrc` or `.mlvwm/` directory.
 
+## Bias demo
+
+For the current NuWM priority, use the minimal configuration instead of the
+full application manifest:
+
+```sh
+DISPLAY=:1 ./run-bias-demo
+```
+
+This deliberately omits Finder, application-specific menus, optional XPM
+icons, balloons, and menu extras. It starts one xterm and exposes the managed
+window through the BiasIsntAppleScript socket.
+
 The source retains its upstream copyright and permission notices. NuWM-specific
 adaptations should remain clearly marked in subsequent changes.

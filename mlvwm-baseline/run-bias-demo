@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+base_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$base_dir/bias-demo"
+exec "$base_dir/mlvwm" -s -f .mlvwmrc "$@"
