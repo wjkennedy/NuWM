@@ -14,13 +14,15 @@ make
 ## Font rendering
 
 Title bars use Xft outline rendering, not the X11 core-font or bitmap path.
-The default family is Espy Sans Revived Twelve at 12px. Install the regular
-and bold TTF files from the project’s font archive into a user font directory,
+The default family is Espy Sans Revived Ten at 10px. The matching Nine and
+Twelve families are also supported. Install the regular and bold TTF files
+from the three font archives into a user font directory,
 then refresh the font cache:
 
 ```sh
 mkdir -p ~/.local/share/fonts/EspySansRevivedTwelve
-cp EspySansRevivedTwelve-*.ttf ~/.local/share/fonts/EspySansRevivedTwelve/
+cp EspySansRevivedNine-*.ttf EspySansRevivedTen-*.ttf \
+   EspySansRevivedTwelve-*.ttf ~/.local/share/fonts/EspySansRevived/
 fc-cache -f ~/.local/share/fonts
 fc-match 'Espy Sans Revived Twelve'
 ```
@@ -28,8 +30,13 @@ fc-match 'Espy Sans Revived Twelve'
 The title font can be overridden without rebuilding:
 
 ```sh
-NUWM_FONT='Espy Sans Revived Twelve Bold-12' ./classic-wm
+NUWM_FONT='Espy Sans Revived Nine-9' ./classic-wm
 ```
+
+The root menubar uses the Nine family by default. Set
+`NUWM_MENU_FONT='Espy Sans Revived Ten-10'` to change it. The Apple menu
+currently provides About NuWM, System Preferences, and Quit; its actions are
+small native X11 hooks that can grow with the BiasIsn’tAppleScript surface.
 
 The old Xdbe back-buffer allocation is intentionally not used for decoration
 windows. Some nested X servers report `BadMatch` for that path; direct X11

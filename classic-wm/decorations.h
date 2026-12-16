@@ -26,7 +26,7 @@
 #include <X11/Xlib.h>
 
 /* Titlebar Font */
-#define TITLEBAR_FONTNAME       "Espy Sans Revived Twelve-12"
+#define TITLEBAR_FONTNAME       "Espy Sans Revived Ten-10"
 
 /* Hard dimensions */
 #define TITLEBAR_THICKNESS         (19)                            /* px tall (This should scale everything else) */

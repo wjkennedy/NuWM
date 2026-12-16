@@ -35,6 +35,7 @@
 #include "decorations.h"
 #include "pool.h"
 #include "bias.h"
+#include "menu.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define NEW_WINDOW_OFFSET 0 /*((XDisplayWidth(display, DefaultScreen(display)) > 2560) ? 0 : 22) */
@@ -297,10 +298,12 @@ int main (int argc, const char * argv[]) {
 	XSelectInput(display, root,
 		StructureNotifyMask | SubstructureRedirectMask | SubstructureNotifyMask | ButtonPressMask);
 	XFlush(display);
+	NuMenu *menu = menu_create(display, root);
 	BiasServer *bias = bias_create();
 	int xfd = ConnectionNumber(display);
 
-	for (;;) {
+	int running = 1;
+	while (running) {
 		fd_set readfds;
 		FD_ZERO(&readfds);
 		FD_SET(xfd, &readfds);
@@ -316,6 +319,12 @@ int main (int argc, const char * argv[]) {
 		if (bias && FD_ISSET(bias_fd(bias), &readfds)) bias_poll(bias, display, pool);
 		if (!FD_ISSET(xfd, &readfds)) continue;
 		if (XNextEvent(display, &ev) != 0) break;
+		int menu_result = menu_handle_event(menu, &ev);
+		if (menu_result == -1) {
+			running = 0;
+			continue;
+		}
+		if (menu_result) continue;
 		/*
 		warnx("Got event \"%s\"\n", event_names[ev.type]);
 		*/
@@ -573,6 +582,7 @@ int main (int argc, const char * argv[]) {
 		XFreeGC(display, gc);
 	}
 
+	menu_destroy(menu);
 	XCloseDisplay(display);
 	bias_destroy(bias);
 	destroyPool(pool);

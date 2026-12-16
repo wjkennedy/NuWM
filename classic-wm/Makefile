@@ -11,7 +11,7 @@ XFT_LIBS?= $(shell pkg-config --libs xft 2>/dev/null)
 CFLAGS+=  $(XFT_CFLAGS)
 
 PROG= classic-wm
-SRCS= main.c decorations.c pool.c bias.c
+SRCS= main.c decorations.c pool.c bias.c menu.c
 OBJS= $(SRCS:.c=.o)
 
 PREFS= nuwm-preferences
