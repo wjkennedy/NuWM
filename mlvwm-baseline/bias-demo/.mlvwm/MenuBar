@@ -1,6 +1,6 @@
 Menu Apple, Stick
 "About This Computer..." NonSelect, Gray, Action About
-"Bias Editor" Action Exec "Bias Editor" exec ../../editor/target/debug/nuwm-script-editor
+"Bias Editor" NonSelect, Gray, Action Nop
 "" NonSelect
 "Control Panels" SubMenu ControlPanels
 "" NonSelect
@@ -8,8 +8,8 @@ Menu Apple, Stick
 END
 
 Menu ControlPanels, Label "Control Panels"
-"Bias Workspace" Action Exec "Bias Editor" exec ../../editor/target/debug/nuwm-script-editor
-"Window List" Action Exec "Window List" xmessage -title "NuWM Windows" "Use Bias Editor: get every window"
+"Bias Workspace" NonSelect, Gray, Action Nop
+"Window List" NonSelect, Gray, Action Nop
 "System Preferences" NonSelect, Gray, Action Nop
 END
 

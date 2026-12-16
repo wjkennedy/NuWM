@@ -1,3 +1,2 @@
 InitFunction
-Exec "Finder" xterm -title Finder -geometry 72x24 -ls &
 END

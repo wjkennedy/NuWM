@@ -656,6 +656,8 @@ int main( int argc, char *argv[] )
 		fprintf( stderr, "Root window don't exist\n" );
 		exit( 1 );
 	}
+	/* Publish the control surface before configuration/startup actions run. */
+	nuwm_bias_init();
     XChangeProperty (dpy, Scr.Root, _XA_MIT_PRIORITY_COLORS,
                      XA_CARDINAL, 32, PropModeReplace, NULL, 0);
     XSetErrorHandler((XErrorHandler)CatchRedirectError);
@@ -708,8 +710,6 @@ int main( int argc, char *argv[] )
 	ChangeDesk( message );
 	Scr.flags &= ~STARTING;
 	MapMenuBar( Scr.ActiveWin );
-	nuwm_bias_init();
-
 	while( True )		WaitEvents();
 	return 0;
 }

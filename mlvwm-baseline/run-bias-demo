@@ -3,4 +3,5 @@ set -eu
 
 base_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$base_dir/bias-demo"
+xterm -title Finder -geometry 72x24 -ls &
 exec "$base_dir/mlvwm" -s -f .mlvwmrc "$@"
