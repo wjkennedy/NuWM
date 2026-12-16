@@ -1,0 +1,32 @@
+Menu Apple, Stick
+"About This Computer..." NonSelect, Gray, Action About
+"Bias Editor" Action Exec "Bias Editor" exec ../../editor/target/debug/nuwm-script-editor
+"" NonSelect
+"Control Panels" SubMenu ControlPanels
+"" NonSelect
+"Quit" Action Exit
+END
+
+Menu ControlPanels, Label "Control Panels"
+"Bias Workspace" Action Exec "Bias Editor" exec ../../editor/target/debug/nuwm-script-editor
+"Window List" Action Exec "Window List" xmessage -title "NuWM Windows" "Use Bias Editor: get every window"
+"System Preferences" NonSelect, Gray, Action Nop
+END
+
+Menu Finder, Label "Finder"
+"New Finder Window" Action Exec "Finder" xterm -title Finder -geometry 72x24
+"Get Info" NonSelect, Gray, Action Nop
+"Close Window" NonSelect, Gray, Action Nop
+END
+
+Menu View, Label "View"
+"by Icon" NonSelect, Gray
+"by Name" NonSelect, Gray
+"Clean Up Desktop" Action Refresh
+END
+
+MenuBar system
+Apple
+Finder
+View
+END

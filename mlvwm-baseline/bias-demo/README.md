@@ -1,9 +1,13 @@
 # Bias demo configuration
 
-This is the intentionally small MLVWM configuration used to demonstrate the
-NuWM BiasIsntAppleScript socket. It does not load the large `mlvwmrc`
-application manifest, Finder icons, optional menu extras, balloons, or theme
-pixmaps.
+This is the intentionally small System/Finder configuration used to
+demonstrate the NuWM BiasIsntAppleScript socket. It does not load the large
+`mlvwmrc` application manifest, Finder icons, optional menu extras, balloons,
+or theme pixmaps.
+
+Its menubar is deliberately small: Apple, Finder, View, and a Control Panels
+submenu. Finder is currently represented by an ordinary Xterm titled Finder;
+the workspace and control-panel actions are exposed through Bias Editor.
 
 Run it with:
 

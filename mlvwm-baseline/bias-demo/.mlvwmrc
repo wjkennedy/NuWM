@@ -12,5 +12,6 @@ MenuFont -*-fixed-medium-r-normal-*-12-*-*-*-*-*-*-*
 TitleBarFont -*-fixed-medium-r-normal-*-12-*-*-*-*-*-*-*
 
 Read .mlvwm/VirtualDesktops
+Read .mlvwm/MenuBar
 Read .mlvwm/.initrc
 Read .mlvwm/.restartrc
