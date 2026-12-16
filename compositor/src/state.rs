@@ -41,6 +41,7 @@ pub struct Smallvil {
 
     pub seat: Seat<Self>,
     pub scene: crate::scene::Scene,
+    pub needs_redraw: bool,
 
     /// Windows not currently visible on the active desktop. The active desktop is
     /// represented by `space`; keeping inactive windows out of the space means they
@@ -114,6 +115,7 @@ impl Smallvil {
             popups,
             seat,
             scene: crate::scene::Scene::new(),
+            needs_redraw: true,
             workspaces: (0..4).map(|_| Vec::new()).collect(),
             active_workspace: 0,
             minimized: Vec::new(),
@@ -174,6 +176,10 @@ impl Smallvil {
                     .surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)
                     .map(|(s, p)| (s, (p + location).to_f64()))
             })
+    }
+
+    pub fn request_redraw(&mut self) {
+        self.needs_redraw = true;
     }
 
     pub fn focused_window(&self) -> Option<Window> {

@@ -13,13 +13,14 @@ use smithay::{
     utils::SERIAL_COUNTER,
 };
 
-use crate::grabs::{MoveSurfaceGrab, ResizeSurfaceGrab};
 use crate::grabs::resize_grab::ResizeEdge;
+use crate::grabs::{MoveSurfaceGrab, ResizeSurfaceGrab};
 use crate::state::Smallvil;
 use smithay::utils::Rectangle;
 
 impl Smallvil {
     pub fn process_input_event<I: InputBackend>(&mut self, event: InputEvent<I>) {
+        self.request_redraw();
         match event {
             InputEvent::Keyboard { event, .. } => {
                 let serial = SERIAL_COUNTER.next_serial();
@@ -34,7 +35,7 @@ impl Smallvil {
                     |state, modifiers, key| {
                         if event.state() == smithay::backend::input::KeyState::Pressed
                             && modifiers.logo
-                            && state.handle_global_key(key)
+                            && state.handle_global_key(key, modifiers.shift)
                         {
                             FilterResult::Intercept(())
                         } else {
@@ -200,12 +201,17 @@ impl Smallvil {
 }
 
 impl Smallvil {
-    fn handle_global_key(&mut self, key: KeysymHandle<'_>) -> bool {
+    fn handle_global_key(&mut self, key: KeysymHandle<'_>, shift: bool) -> bool {
         let sym = key.modified_sym();
         match sym.raw() {
-            keysyms::KEY_Left => self.switch_workspace(self.active_workspace.saturating_sub(1)),
-            keysyms::KEY_Right => {
+            keysyms::KEY_Left if !shift => {
+                self.switch_workspace(self.active_workspace.saturating_sub(1))
+            }
+            keysyms::KEY_Right if !shift => {
                 self.switch_workspace((self.active_workspace + 1) % self.workspaces.len())
+            }
+            keysyms::KEY_1..=keysyms::KEY_4 if shift => {
+                self.move_focused_to_workspace((sym.raw() - keysyms::KEY_1) as usize)
             }
             keysyms::KEY_1..=keysyms::KEY_4 => {
                 self.switch_workspace((sym.raw() - keysyms::KEY_1) as usize)
