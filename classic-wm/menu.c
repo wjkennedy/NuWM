@@ -5,7 +5,6 @@
 
 #include "menu.h"
 
-#define MENU_BAR_HEIGHT 24
 #define MENU_POPUP_WIDTH 210
 #define MENU_ROW_HEIGHT 22
 
@@ -34,9 +33,9 @@ static void draw_text(NuMenu *menu, Window window, const char *text, int x, int 
 
 static void draw_bar(NuMenu *menu) {
 	XSetForeground(menu->display, menu->gc, WhitePixel(menu->display, menu->screen));
-	XFillRectangle(menu->display, menu->bar, menu->gc, 0, 0, (unsigned)XDisplayWidth(menu->display, menu->screen), MENU_BAR_HEIGHT);
+	XFillRectangle(menu->display, menu->bar, menu->gc, 0, 0, (unsigned)XDisplayWidth(menu->display, menu->screen), NUWM_MENU_BAR_HEIGHT);
 	XSetForeground(menu->display, menu->gc, BlackPixel(menu->display, menu->screen));
-	XDrawLine(menu->display, menu->bar, menu->gc, 0, MENU_BAR_HEIGHT - 1, XDisplayWidth(menu->display, menu->screen), MENU_BAR_HEIGHT - 1);
+	XDrawLine(menu->display, menu->bar, menu->gc, 0, NUWM_MENU_BAR_HEIGHT - 1, XDisplayWidth(menu->display, menu->screen), NUWM_MENU_BAR_HEIGHT - 1);
 	draw_text(menu, menu->bar, "●  Apple", 8, 17);
 	draw_text(menu, menu->bar, "Workspace", 100, 17);
 	draw_text(menu, menu->bar, "Window", 200, 17);
@@ -62,7 +61,7 @@ static void hide_popup(NuMenu *menu) {
 static void show_popup(NuMenu *menu) {
 	XSetWindowAttributes attributes;
 	attributes.override_redirect = 1;
-	menu->popup = XCreateWindow(menu->display, menu->root, 4, MENU_BAR_HEIGHT, MENU_POPUP_WIDTH, MENU_ROW_HEIGHT * 3, 1, CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
+	menu->popup = XCreateWindow(menu->display, menu->root, 4, NUWM_MENU_BAR_HEIGHT, MENU_POPUP_WIDTH, MENU_ROW_HEIGHT * 3, 1, CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
 	XSelectInput(menu->display, menu->popup, ExposureMask | ButtonPressMask);
 	XMapRaised(menu->display, menu->popup);
 	draw_popup(menu);
@@ -82,7 +81,7 @@ NuMenu *menu_create(Display *display, Window root) {
 	if (!menu->font) { free(menu); return NULL; }
 	menu->gc = XCreateGC(display, root, 0, NULL);
 	attributes.override_redirect = 1;
-	menu->bar = XCreateWindow(display, root, 0, 0, (unsigned)XDisplayWidth(display, menu->screen), MENU_BAR_HEIGHT, 0, CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
+	menu->bar = XCreateWindow(display, root, 0, 0, (unsigned)XDisplayWidth(display, menu->screen), NUWM_MENU_BAR_HEIGHT, 0, CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
 	XSelectInput(display, menu->bar, ExposureMask | ButtonPressMask);
 	XMapRaised(display, menu->bar);
 	draw_bar(menu);

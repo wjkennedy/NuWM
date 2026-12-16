@@ -38,7 +38,7 @@
 #include "menu.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define NEW_WINDOW_OFFSET 0 /*((XDisplayWidth(display, DefaultScreen(display)) > 2560) ? 0 : 22) */
+#define NEW_WINDOW_OFFSET NUWM_MENU_BAR_HEIGHT
 
 typedef enum {
 	MouseDownStateUnknown = 0,
@@ -137,7 +137,7 @@ static void maximizeWindow(Display *display, ManagedWindow *mw, GC gc) {
 	XGetWMNormalHints(display, mw->decorationWindow, &container, &supplied_return_container);
 
 	int max_w = (supplied_return | PMaxSize && attr.max_width) ? attr.max_width : XDisplayWidth(display, DefaultScreen(display));
-	int max_h = (supplied_return | PMaxSize && attr.max_height) ? attr.max_height : XDisplayHeight(display, DefaultScreen(display));
+	int max_h = (supplied_return | PMaxSize && attr.max_height) ? attr.max_height : XDisplayHeight(display, DefaultScreen(display)) - NUWM_MENU_BAR_HEIGHT;
 
 	if (mw->last_h || mw->last_w || mw->last_x || mw->last_y) {
 		XMoveWindow(display, mw->decorationWindow, mw->last_x, mw->last_y);
@@ -178,6 +178,9 @@ static void claimWindow(Display *display, Window window, Window root, GC gc, Man
 	Window resizer;
 
 	XGetWMNormalHints(display, window, &attr, &supplied_return);
+	if (!(supplied_return & PPosition) || attr.y < NUWM_MENU_BAR_HEIGHT) {
+		attr.y = NUWM_MENU_BAR_HEIGHT;
+	}
 
 	/*
 	XMoveWindow(display, window, attr.x, attr.y);
