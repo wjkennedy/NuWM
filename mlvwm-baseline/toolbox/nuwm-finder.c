@@ -1,4 +1,5 @@
 #include <X11/Xlib.h>
+#include <X11/xpm.h>
 #include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <stdio.h>
@@ -15,6 +16,8 @@ static GC gc;
 static XftDraw *draw;
 static XftFont *font, *bold;
 static XftColor ink, muted, paper, toolbar, blue, blue_text, folder;
+static Pixmap icons[5], icon_masks[5];
+static int icon_loaded[5];
 static const FinderItem root_items[] = {
     { "Control Panels", "folder" }, { "Extensions", "folder" },
     { "Utilities", "folder" }, { "System Folder", "folder" },
@@ -57,6 +60,29 @@ static void draw_folder(int x, int y, int active) {
     XDrawLine(display, window, gc, x + 4, y + 8, x + 38, y + 8);
 }
 
+static void load_icons(void) {
+    const char *names[] = { "Font suitcase.xpm", "Floppy.xpm", "MacPaint.xpm", "Classic Mac.xpm", "Trash.xpm" };
+    const char *base = getenv("NUWM_ICON_PATH");
+    char path[512];
+    for (int i = 0; i < 5; i++) {
+        XpmAttributes attributes;
+        attributes.valuemask = 0;
+        snprintf(path, sizeof(path), "%s/%s", base ? base : "../toolbox/assets", names[i]);
+        icon_loaded[i] = XpmReadFileToPixmap(display, window, path, &icons[i], &icon_masks[i], &attributes) == XpmSuccess;
+        XpmFreeAttributes(&attributes);
+    }
+}
+
+static void draw_icon(int x, int y, int index, int active) {
+    if (!icon_loaded[index]) { draw_folder(x, y, active); return; }
+    XSetClipMask(display, gc, icon_masks[index]);
+    XSetClipOrigin(display, gc, x, y);
+    XCopyArea(display, icons[index], window, gc, 0, 0, 32, 32, x, y);
+    XSetClipMask(display, gc, None);
+    XSetClipOrigin(display, gc, 0, 0);
+    if (active) frame((Rect){x - 3, y - 3, x + 35, y + 35}, blue.pixel);
+}
+
 static Rect icon_rect(int i) {
     int col = i % 4, row = i / 4;
     return (Rect){ 42 + col * 150, 130 + row * 115, 172 + col * 150, 225 + row * 115 };
@@ -66,7 +92,7 @@ static void draw_icon_view(void) {
     for (int i = 0; i < item_count; i++) {
         Rect r = icon_rect(i);
         if (i == selected) fill((Rect){r.left - 8, r.top - 8, r.right - 8, r.bottom - 8}, blue_text.pixel);
-        draw_folder(r.left + 42, r.top + 10, i == selected);
+        draw_icon(r.left + 42, r.top + 10, i % 5, i == selected);
         text(font, i == selected ? &blue_text : &ink, r.left + 18, r.top + 62, items[i].name);
         text(font, &muted, r.left + 24, r.top + 80, items[i].kind);
     }
@@ -146,6 +172,7 @@ int main(void) {
     XftColorAllocName(display, DefaultVisual(display, screen), DefaultColormap(display, screen), "#146c94", &blue);
     XftColorAllocName(display, DefaultVisual(display, screen), DefaultColormap(display, screen), "#ffffff", &blue_text);
     XftColorAllocName(display, DefaultVisual(display, screen), DefaultColormap(display, screen), "#b8c7d2", &folder);
+    load_icons();
     XMapWindow(display, window);
     while (running) {
         XEvent event;
@@ -162,6 +189,10 @@ int main(void) {
             else if (key == XK_I || key == XK_i) list_view = 0;
             draw_finder();
         }
+    }
+    for (int i = 0; i < 5; i++) if (icon_loaded[i]) {
+        XFreePixmap(display, icons[i]);
+        if (icon_masks[i] != None) XFreePixmap(display, icon_masks[i]);
     }
     XftDrawDestroy(draw); XftFontClose(display, font); XftFontClose(display, bold);
     XFreeGC(display, gc); XDestroyWindow(display, window); XCloseDisplay(display);
