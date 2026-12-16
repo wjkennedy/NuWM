@@ -1,0 +1,13 @@
+Menu Xcalc-File, Label "File", Left
+END
+
+MenuBar Xcalc
+Xcalc-File
+Default-Edit
+END
+
+Style
+"Calculator" NoSBarH, NoSBarV, NoResizeR, NoMinMaxR
+"Calculator" MiniIcon mini-calc.xpm, MenuBar Xcalc
+END
+
