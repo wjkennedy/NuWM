@@ -8,7 +8,8 @@ use smithay::{
     wayland::{
         buffer::BufferHandler,
         compositor::{
-            CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface,
+            CompositorClientState, CompositorHandler, CompositorState, get_parent,
+            is_sync_subsurface,
         },
         shm::{ShmHandler, ShmState},
     },
@@ -26,6 +27,7 @@ impl CompositorHandler for Smallvil {
     }
 
     fn commit(&mut self, surface: &WlSurface) {
+        self.request_redraw();
         on_commit_buffer_handler::<Self>(surface);
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();

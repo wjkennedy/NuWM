@@ -1,5 +1,7 @@
 use smithay::{
-    desktop::{PopupKind, PopupManager, Space, Window, find_popup_root_surface, get_popup_toplevel_coords},
+    desktop::{
+        PopupKind, PopupManager, Space, Window, find_popup_root_surface, get_popup_toplevel_coords,
+    },
     input::{
         Seat,
         pointer::{Focus, GrabStartData as PointerGrabStartData},
@@ -11,7 +13,7 @@ use smithay::{
             protocol::{wl_seat, wl_surface::WlSurface},
         },
     },
-    utils::{Rectangle, Serial, SERIAL_COUNTER},
+    utils::{Rectangle, SERIAL_COUNTER, Serial},
     wayland::{
         compositor::with_states,
         shell::xdg::{
@@ -34,8 +36,13 @@ impl XdgShellHandler for Smallvil {
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
         let window = Window::new_wayland_window(surface);
         let wl_surface = window.toplevel().unwrap().wl_surface().clone();
-        self.space.map_element(window, (0, 0), false);
-        self.seat.get_keyboard().unwrap().set_focus(self, Some(wl_surface), SERIAL_COUNTER.next_serial());
+        self.space.map_element(window, (80, 80), false);
+        self.request_redraw();
+        self.seat.get_keyboard().unwrap().set_focus(
+            self,
+            Some(wl_surface),
+            SERIAL_COUNTER.next_serial(),
+        );
     }
 
     fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
@@ -43,7 +50,12 @@ impl XdgShellHandler for Smallvil {
         let _ = self.popups.track_popup(PopupKind::Xdg(surface));
     }
 
-    fn reposition_request(&mut self, surface: PopupSurface, positioner: PositionerState, token: u32) {
+    fn reposition_request(
+        &mut self,
+        surface: PopupSurface,
+        positioner: PositionerState,
+        token: u32,
+    ) {
         surface.with_pending_state(|state| {
             let geometry = positioner.get_geometry();
             state.geometry = geometry;
