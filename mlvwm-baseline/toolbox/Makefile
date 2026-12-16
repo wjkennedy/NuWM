@@ -1,12 +1,15 @@
 CC ?= cc
 CFLAGS ?= -O2 -g -Wall
 CFLAGS += $(shell pkg-config --cflags xft)
-LDLIBS += $(shell pkg-config --libs xft) -lX11
+LDLIBS += $(shell pkg-config --libs xft) -lX11 -lutil
 
-all: nuwm-control-panel
+all: nuwm-control-panel nuwm-terminal
 
 nuwm-control-panel: nuwm-control-panel.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
+nuwm-terminal: nuwm-terminal.c
+	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
+
 clean:
-	rm -f nuwm-control-panel
+	rm -f nuwm-control-panel nuwm-terminal

@@ -15,6 +15,7 @@ END
 
 Menu Finder, Label "Finder"
 "New Finder Window" Action Exec "Finder" xterm -title Finder -geometry 72x24
+"New Terminal Window" Action Exec "NuWM Terminal" exec ../toolbox/nuwm-terminal
 "Get Info" NonSelect, Gray, Action Nop
 "Close Window" NonSelect, Gray, Action Nop
 END
