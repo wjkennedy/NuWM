@@ -1,16 +1,30 @@
-# NuWM Script Editor
+# Bias Editor
 
-This is the first AppleScript-like client for NuWM. It talks to the compositor's
-per-user JSON-RPC socket and gives humans and automation the same control surface.
+Bias Editor is the first AppleScript-like client for NuWM. It talks to the
+per-user BiasIsntAppleScript socket and gives humans and automation the same
+workspace control surface.
 
 Example script:
 
 ```text
-# desktop-demo.nuwm
-describe
-list
-workspace 1
-list
+# workspace.bias
+tell application "NuWM"
+    get every window
+end tell
 ```
 
-Run it inside the nested session with `cargo run --manifest-path editor/Cargo.toml`.
+Supported verbs include `focus`, `move`, `resize`, `minimize`, `maximize`, and
+`close` for managed windows. Type `dictionary` at the prompt to see the
+current vocabulary.
+
+Run it inside the nested session:
+
+```sh
+cargo run --manifest-path editor/Cargo.toml
+```
+
+Then at the `bias>` prompt:
+
+```text
+run editor/examples/workspace.bias
+```

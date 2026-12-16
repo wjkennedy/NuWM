@@ -1,0 +1,4 @@
+# Bias Editor workspace script
+tell application "NuWM"
+    get every window
+end tell
