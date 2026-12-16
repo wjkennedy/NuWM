@@ -1,10 +1,11 @@
 #![allow(irrefutable_let_patterns)]
 
-mod handlers;
 mod control;
+mod handlers;
 
 mod grabs;
 mod input;
+mod scene;
 mod state;
 mod winit;
 

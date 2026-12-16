@@ -40,6 +40,7 @@ pub struct Smallvil {
     pub popups: PopupManager,
 
     pub seat: Seat<Self>,
+    pub scene: crate::scene::Scene,
 
     /// Windows not currently visible on the active desktop. The active desktop is
     /// represented by `space`; keeping inactive windows out of the space means they
@@ -112,6 +113,7 @@ impl Smallvil {
             data_device_state,
             popups,
             seat,
+            scene: crate::scene::Scene::new(),
             workspaces: (0..4).map(|_| Vec::new()).collect(),
             active_workspace: 0,
             minimized: Vec::new(),
@@ -291,7 +293,8 @@ impl Smallvil {
             state.states.set(smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State::Maximized);
             state.size = Some(output_rect.size);
         });
-        self.space.map_element(window.clone(), output_rect.loc, true);
+        self.space
+            .map_element(window.clone(), output_rect.loc, true);
         window.toplevel().unwrap().send_pending_configure();
         self.maximized = Some((surface, old_rect));
     }
