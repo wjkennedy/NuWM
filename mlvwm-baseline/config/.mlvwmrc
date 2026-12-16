@@ -31,7 +31,7 @@ IconifyShade
 DoubleClickTime 300
 
 # Set icon search path. It needs before "Style".
-IconPath /usr/local/include/X11/pixmaps:/home/wjk/workspace-demo/mlvwm-baseline/config/.mlvwm/pixmap
+IconPath .mlvwm/pixmap
 IconMenuIcon finder.xpm
 
 # Balloon help Settings

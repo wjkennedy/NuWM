@@ -14,7 +14,7 @@ Build and run on a nested display:
 
 ```sh
 make
-DISPLAY=:1 ./mlvwm
+DISPLAY=:1 ./run-mlvwm
 ```
 
 ## Configuration
@@ -26,9 +26,12 @@ definitions, virtual desktops, startup commands, and helper scripts.
 To test the checked-in configuration from this directory:
 
 ```sh
-cd config
-DISPLAY=:1 ../mlvwm -f .mlvwmrc
+DISPLAY=:1 ./run-mlvwm
 ```
+
+`run-mlvwm` changes into `config/` before starting MLVWM. This is required
+because MLVWM resolves nested `Read .mlvwm/...` paths relative to its current
+working directory.
 
 The checked-in configuration is intentionally separate from `$HOME`; it does
 not overwrite a user's existing `.mlvwmrc` or `.mlvwm/` directory.
