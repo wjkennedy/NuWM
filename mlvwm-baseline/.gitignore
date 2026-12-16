@@ -1,0 +1,3 @@
+*.o
+mlvwm
+bias-demo/Xterm.log*
