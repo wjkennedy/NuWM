@@ -11,7 +11,7 @@ use smithay::{
             protocol::wl_surface::WlSurface,
         },
     },
-    utils::{Logical, Point, Rectangle},
+    utils::{Logical, Point, Rectangle, Size},
     wayland::{
         compositor::{CompositorClientState, CompositorState},
         output::OutputManagerState,
@@ -42,6 +42,7 @@ pub struct Smallvil {
     pub seat: Seat<Self>,
     pub scene: crate::scene::Scene,
     pub needs_redraw: bool,
+    pub menu_open: bool,
 
     /// Windows not currently visible on the active desktop. The active desktop is
     /// represented by `space`; keeping inactive windows out of the space means they
@@ -116,6 +117,7 @@ impl Smallvil {
             seat,
             scene: crate::scene::Scene::new(),
             needs_redraw: true,
+            menu_open: false,
             workspaces: (0..4).map(|_| Vec::new()).collect(),
             active_workspace: 0,
             minimized: Vec::new(),
@@ -205,6 +207,33 @@ impl Smallvil {
                 smithay::utils::SERIAL_COUNTER.next_serial(),
             );
         }
+    }
+
+    /// Returns a window and vector titlebar control under the pointer.
+    /// 0 = titlebar, 1 = minimize, 2 = maximize, 3 = close.
+    pub fn decoration_under(&self, pos: Point<f64, Logical>) -> Option<(Window, u8)> {
+        self.space.elements().rev().find_map(|window| {
+            let location = self.space.element_location(window)?.to_f64();
+            let size = window.geometry().size;
+            let titlebar = Rectangle::new(
+                Point::from((location.x, location.y - 26.0)),
+                Size::from((size.w.max(160) as f64, 24.0)),
+            );
+            if !titlebar.to_f64().contains(pos) {
+                return None;
+            }
+            let right = titlebar.loc.x + titlebar.size.w;
+            let control = if pos.x >= right - 30.0 {
+                3
+            } else if pos.x >= right - 50.0 {
+                2
+            } else if pos.x >= right - 70.0 {
+                1
+            } else {
+                0
+            };
+            Some((window.clone(), control))
+        })
     }
 
     pub fn switch_workspace(&mut self, target: usize) {

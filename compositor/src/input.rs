@@ -85,6 +85,34 @@ impl Smallvil {
 
                 let button_state = event.state();
 
+                if ButtonState::Pressed == button_state && !pointer.is_grabbed() {
+                    if let Some((window, control)) =
+                        self.decoration_under(pointer.current_location())
+                    {
+                        self.space.raise_element(&window, true);
+                        let surface = window.toplevel().unwrap().wl_surface().clone();
+                        keyboard.set_focus(self, Some(surface), serial);
+                        match control {
+                            1 => self.minimize_focused(),
+                            2 => self.toggle_maximize_focused(),
+                            3 => window.toplevel().unwrap().send_close(),
+                            _ => {}
+                        }
+                        self.request_redraw();
+                        return;
+                    }
+                }
+
+                if ButtonState::Pressed == button_state
+                    && !pointer.is_grabbed()
+                    && pointer.current_location().y < 28.0
+                    && pointer.current_location().x < 180.0
+                {
+                    self.menu_open = !self.menu_open;
+                    self.request_redraw();
+                    return;
+                }
+
                 if ButtonState::Pressed == button_state
                     && !pointer.is_grabbed()
                     && self.seat.get_keyboard().unwrap().modifier_state().logo
@@ -227,6 +255,7 @@ impl Smallvil {
                     window.toplevel().unwrap().send_close();
                 }
             }
+            keysyms::KEY_space => self.menu_open = !self.menu_open,
             keysyms::KEY_M => self.toggle_maximize_focused(),
             keysyms::KEY_N => self.minimize_focused(),
             keysyms::KEY_R => self.restore_minimized(),

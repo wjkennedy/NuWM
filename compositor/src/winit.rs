@@ -87,7 +87,8 @@ pub fn init_winit(
                     state.needs_redraw = false;
                     let size = backend.window_size();
                     let damage = Rectangle::from_size(size);
-                    let custom_elements = state.scene.custom_elements(&state.space);
+                    let custom_elements =
+                        state.scene.custom_elements(&state.space, state.menu_open);
 
                     {
                         let (renderer, mut framebuffer) = backend.bind().unwrap();
