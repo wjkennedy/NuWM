@@ -55,6 +55,22 @@ typedef enum {
 static Window decorationWindowDestroyed;
 static Window resizerDestroyed;
 
+static int handle_x_error(Display *display, XErrorEvent *event) {
+	char message[256];
+	XGetErrorText(display, event->error_code, message, sizeof(message));
+	/* A client can disappear between an event being queued and a cleanup
+	 * operation such as XUngrabButton.  Xlib's default handler would terminate
+	 * the entire desktop session for that harmless race. */
+	if (event->error_code == BadWindow) {
+		warnx("ignoring X11 BadWindow during cleanup (request %d, resource 0x%lx)",
+				event->request_code, event->resourceid);
+		return 0;
+	}
+	warnx("X11 error: %s (request %d, resource 0x%lx)", message,
+			event->request_code, event->resourceid);
+	return 0;
+}
+
 static void resizeWindow(Display *display, ManagedWindow *mw, int w, int h) {
 	/* Set some absolute minimums */
 	w = MAX(w, ((TITLEBAR_CONTROL_SIZE) * 5));
@@ -287,6 +303,7 @@ int main (int argc, const char * argv[]) {
 	if (!display) {
 		errx(EX_UNAVAILABLE, "Failed to open display, is X running?\n");
 	}
+	XSetErrorHandler(handle_x_error);
 
 	screen = DefaultScreen(display);
 
