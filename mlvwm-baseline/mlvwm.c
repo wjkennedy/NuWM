@@ -47,6 +47,7 @@
 #include "config.h"
 #include "functions.h"
 #include "misc.h"
+#include "bias.h"
 
 #include <X11/Xproto.h>
 #include <X11/Xatom.h>
@@ -707,6 +708,7 @@ int main( int argc, char *argv[] )
 	ChangeDesk( message );
 	Scr.flags &= ~STARTING;
 	MapMenuBar( Scr.ActiveWin );
+	nuwm_bias_init();
 
 	while( True )		WaitEvents();
 	return 0;

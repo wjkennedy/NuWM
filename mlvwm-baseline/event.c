@@ -49,6 +49,7 @@
 #include "functions.h"
 #include "misc.h"
 #include "balloon.h"
+#include "bias.h"
 
 #include <X11/extensions/shape.h>
 
@@ -1959,12 +1960,18 @@ void WaitEvents( void )
 	XEvent ev;
 	struct timeval value;
 	fd_set in_fdset;
+	int max_fd = xfd;
+	int bias_fd = nuwm_bias_fd();
 
 	value.tv_usec = 0;
 	value.tv_sec = 1;
 
 	FD_ZERO( &in_fdset );
 	FD_SET( xfd, &in_fdset );
+	if( bias_fd >= 0 ) {
+		FD_SET( bias_fd, &in_fdset );
+		if( bias_fd > max_fd ) max_fd = bias_fd;
+	}
 
 	strcpy( Scr.ErrorFunc, "WaitEvents" );
 	XFlush( dpy );
@@ -1980,10 +1987,13 @@ void WaitEvents( void )
 	if( Scr.flags & DEBUGOUT )	fprintf( stderr, "Return WaitEvents\n" );
 
 #ifdef __hpux
-    if( select( xfd+1, (int *)&in_fdset, 0, 0, &value ) == 0){
+    if( select( max_fd+1, (int *)&in_fdset, 0, 0, &value ) == 0){
 #else
-	if( select( xfd+1, &in_fdset, 0, 0, &value ) == 0){
+	if( select( max_fd+1, &in_fdset, 0, 0, &value ) == 0){
 #endif
 		if( Scr.flags&BALLOONON )		BalloonHelp();
+	}
+	else if( bias_fd >= 0 && FD_ISSET( bias_fd, &in_fdset ) ) {
+		nuwm_bias_poll();
 	}
 }

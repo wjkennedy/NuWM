@@ -120,7 +120,8 @@ clean-mini-icons:
 # 0 A.D. (Game)
 #
 $(BUILD_DIR)/$(PIXMAP_DIR)/0ad.xpm:
-	convert https://play0ad.com/favicon.ico \
+	curl -# -L https://play0ad.com/favicon.ico -o $(TEMP_PIXMAP)/0ad.ico
+	convert $(TEMP_PIXMAP)/0ad.ico \
 		$(BUILD_DIR)/$(PIXMAP_DIR)/0ad.xpm
 
 #
@@ -140,7 +141,8 @@ $(BUILD_DIR)/$(PIXMAP_DIR)/audacity.xpm: $(TEMP_PIXMAP)/audacity.svg
 # Chrome/Chromium (Browser)
 #
 $(BUILD_DIR)/$(PIXMAP_DIR)/chromium.xpm:
-	convert https://www.chromium.org/favicon.ico \
+	curl -# -L https://www.chromium.org/favicon.ico -o $(TEMP_PIXMAP)/chromium.ico
+	convert $(TEMP_PIXMAP)/chromium.ico \
 		$(BUILD_DIR)/$(PIXMAP_DIR)/chromium.xpm
 
 #

@@ -4,7 +4,7 @@ CFLAGS += -Wall -Wno-pointer-sign -DVERSION=\"0.9.3\" -DUSE_LOCALE -DCONFIGNAME=
 CPPFLAGS += -I/usr/include/X11
 LDLIBS += -lXpm -lXext -lX11
 
-SRC = add_window.c balloon.c borders.c config.c event.c functions.c menus.c misc.c mlvwm.c wild.c
+SRC = add_window.c balloon.c borders.c config.c event.c functions.c menus.c misc.c mlvwm.c wild.c bias.c
 OBJ = $(SRC:.c=.o)
 TARGET = mlvwm
 
