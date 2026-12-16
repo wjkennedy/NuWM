@@ -292,6 +292,15 @@ int main (int argc, const char * argv[]) {
 
 	/* Find the window */
 	Window root = RootWindow(display, screen);
+	/* Own the desktop appearance.  A bare X server otherwise leaves the
+	 * root window at its implementation-defined (usually black) default. */
+	XColor desktop_color;
+	Colormap colormap = DefaultColormap(display, screen);
+	if (XParseColor(display, colormap, "#104369", &desktop_color) &&
+			XAllocColor(display, colormap, &desktop_color)) {
+		XSetWindowBackground(display, root, desktop_color.pixel);
+		XClearWindow(display, root);
+	}
 
 	/* Initial capture of all windows on startup */
 	claimAllWindows(display, root, pool);
