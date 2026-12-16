@@ -15,3 +15,7 @@ Read .mlvwm/VirtualDesktops
 Read .mlvwm/MenuBar
 Read .mlvwm/.initrc
 Read .mlvwm/.restartrc
+
+Style
+"*" NormalDecoration, MenuBar system
+END

@@ -1,3 +1,8 @@
+Menu ControlPanels, Label "Control Panels"
+"Bias Workspace" NonSelect, Gray, Action Nop
+"Window List" NonSelect, Gray, Action Nop
+"System Preferences" NonSelect, Gray, Action Nop
+END
 Menu Apple, Stick
 "About This Computer..." NonSelect, Gray, Action About
 "Bias Editor" NonSelect, Gray, Action Nop
@@ -7,11 +12,6 @@ Menu Apple, Stick
 "Quit" Action Exit
 END
 
-Menu ControlPanels, Label "Control Panels"
-"Bias Workspace" NonSelect, Gray, Action Nop
-"Window List" NonSelect, Gray, Action Nop
-"System Preferences" NonSelect, Gray, Action Nop
-END
 
 Menu Finder, Label "Finder"
 "New Finder Window" Action Exec "Finder" xterm -title Finder -geometry 72x24
